@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% load somos_extras static %}
+{% block title %}Pago Confirmado – Somos Multiespacio Curicó{% endblock %}
+
+{% block content %}
+<div class="tarjeta mx-auto" style="max-width:640px;">
+  <div class="text-center mb-4">
+    <img src="{% static 'img/logo-somos.png' %}" alt="Logo Somos" style="height:48px;" class="mb-2">
+    <div class="avatar avatar-lg mx-auto mb-3" style="background:var(--somos-turquesa)">
+      <i class="bi bi-check-lg fs-1"></i>
+    </div>
+    <h1 class="h2 mb-1">Pago recibido y protegido</h1>
+    <p class="text-secondary small mb-2">Tu dinero queda resguardado en garantía hasta que recibas el servicio.</p>
+    <span class="etiqueta">Lote {{ tx_group }} · {{ first.documento_tributario }}</span>
+  </div>
+
+  <div class="escrow-box mb-4 small">
+    <div class="mb-1"><strong>Comprador:</strong> {{ first.nombre_cliente }} ({{ first.rut_cliente }})</div>
+    {% if first.proyecto_fondo %}
+    <div class="mb-1"><strong>Proyecto / Fondo:</strong> {{ first.proyecto_fondo }}</div>
+    {% endif %}
+    <hr class="my-2">
+    {% for b in bookings %}
+    <div class="d-flex justify-content-between mb-1">
+      <span><strong>{{ b.codigo_tx }}</strong> · {{ b.servicio.nombre }} ({{ b.profesional.nombre_completo }} · {{ b.dia_etiqueta }} {{ b.hora_etiqueta }})</span>
+      <strong>{{ b.total_pagado|clp }}</strong>
+    </div>
+    {% endfor %}
+    {% for o in product_orders %}
+    <div class="d-flex justify-content-between mb-1">
+      <span><strong>{{ o.codigo_tx }}</strong> · {{ o.producto.nombre }} × {{ o.cantidad }} ({{ o.get_modo_entrega_display }})</span>
+      <strong>{{ o.total_pagado|clp }}</strong>
+    </div>
+    {% endfor %}
+    <hr class="my-2">
+    <div class="d-flex justify-content-between fs-6">
+      <strong>Total retenido en garantía:</strong>
+      <strong class="precio">{{ total_grupo|clp }}</strong>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap justify-content-center gap-2">
+    <a class="btn btn-somos" href="{% url 'my_bookings' %}"><i class="bi bi-shield-check me-1"></i> Ver mis reservas</a>
+    <button class="btn btn-somos-borde" type="button" onclick="window.print()"><i class="bi bi-printer me-1"></i> Imprimir comprobante</button>
+  </div>
+</div>
+{% endblock %}

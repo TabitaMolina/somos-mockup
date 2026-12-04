@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load somos_extras %}
+{% block title %}Tienda – Somos Multiespacio Curicó{% endblock %}
+
+{% block content %}
+<div class="section-heading mb-4">
+  <div>
+    <span class="etiqueta etiqueta-ambar mb-2">Tienda Somos Curicó</span>
+    <h1 class="h2 mb-1">Productos de bienestar y regulación</h1>
+    <p class="text-secondary small mb-0">Retiro gratuito en Curicó o despacho a todo Chile · Factura, fondos públicos o boleta.</p>
+  </div>
+  <a href="{{ somos_config.google_maps_url }}" target="_blank" rel="noopener" class="btn btn-somos-borde btn-sm">
+    <i class="bi bi-geo-alt me-1"></i> Ver tienda en Maps
+  </a>
+</div>
+
+<!-- Chips horizontales de categoría (sin formularios pesados) -->
+<div class="chip-scroller mb-3" aria-label="Categorías de productos">
+  <a href="{% url 'products' %}" class="filter-chip {% if categoria == 'Todas' %}activo{% endif %}">Todas</a>
+  {% for c in categorias %}
+  <a href="{% url 'products' %}?categoria={{ c|urlencode }}" class="filter-chip {% if categoria == c %}activo{% endif %}">{{ c }}</a>
+  {% endfor %}
+</div>
+
+<form method="get" action="{% url 'products' %}" class="search-command d-flex flex-wrap gap-2 align-items-center mb-4">
+  <input type="hidden" name="categoria" value="{{ categoria }}">
+  <div class="flex-grow-1">
+    <input name="q" value="{{ q }}" class="form-control border-0 shadow-none bg-transparent" placeholder="Buscar producto (audífonos, kit pausa activa, lavanda...)">
+  </div>
+  <select name="ordenar" class="form-select border-0 bg-white rounded-3 w-auto small fw-semibold" onchange="this.form.submit()">
+    <option value="destacado" {% if ordenar == 'destacado' %}selected{% endif %}>Destacados</option>
+    <option value="precio_asc" {% if ordenar == 'precio_asc' %}selected{% endif %}>Menor precio</option>
+    <option value="precio_desc" {% if ordenar == 'precio_desc' %}selected{% endif %}>Mayor precio</option>
+  </select>
+  <button type="submit" class="btn btn-somos px-4">Buscar</button>
+</form>
+
+{% if productos %}
+<div class="row g-3 g-lg-4">
+  {% for prod in productos %}
+  <div class="col-md-6 col-lg-4">
+    <article class="tarjeta tarjeta-pro h-100 d-flex flex-column gap-3">
+      <div class="pro-top-bar" style="background:{{ prod.color_acento }}"></div>
+      <div class="product-visual mt-1" style="background: color-mix(in srgb, {{ prod.color_acento }} 11%, white); color: {{ prod.color_acento }};">
+        <i class="bi {{ prod.icono }}"></i>
+      </div>
+      <div>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="etiqueta etiqueta-neutra">{{ prod.categoria }}</span>
+          {% if prod.stock > 0 %}
+          <span class="small text-secondary">Stock: {{ prod.stock }}</span>
+          {% else %}
+          <span class="etiqueta etiqueta-coral">Agotado</span>
+          {% endif %}
+        </div>
+        <h2 class="h5 mb-1">{{ prod.nombre }}</h2>
+        <p class="small text-secondary mb-2">{{ prod.descripcion }}</p>
+        <div class="small text-secondary">
+          <i class="bi bi-shop me-1"></i>{{ prod.vendedor_nombre }}
+          {% if prod.retiro_tienda %} · Retiro Curicó{% endif %}
+        </div>
+      </div>
+
+      <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+        <span class="precio">{{ prod.precio|clp }}</span>
+        {% if prod.stock > 0 %}
+        <form method="post" action="{% url 'cart_add_product' %}" class="d-flex align-items-center gap-2 m-0">
+          {% csrf_token %}
+          <input type="hidden" name="product_id" value="{{ prod.id }}">
+          <input type="number" name="cantidad" value="1" min="1" max="{{ prod.stock }}" class="form-control form-control-sm text-center" style="width:58px;" aria-label="Cantidad">
+          <button type="submit" class="btn btn-somos btn-sm"><i class="bi bi-bag-plus me-1"></i> Llevar</button>
+        </form>
+        {% else %}
+        <button class="btn btn-somos-borde btn-sm" disabled>Sin stock</button>
+        {% endif %}
+      </div>
+    </article>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="tarjeta text-center py-5">
+  <p class="text-secondary mb-3">No encontramos productos con esa búsqueda.</p>
+  <a href="{% url 'products' %}" class="btn btn-somos-borde btn-sm">Ver toda la tienda</a>
+</div>
+{% endif %}
+{% endblock %}

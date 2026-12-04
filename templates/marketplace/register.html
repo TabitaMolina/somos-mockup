@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% block title %}Registro – Somos Multiespacio Curicó{% endblock %}
+
+{% block content %}
+<div class="tarjeta mx-auto" style="max-width:740px;">
+  <h1 class="h3 mb-1">Crear cuenta en Somos Multiespacio Curicó</h1>
+  <p class="small text-secondary mb-3">Elige tu rol. Todos los usuarios aceptan nuestra política de <strong>Intermediario Puro de Servicios</strong>.</p>
+
+  <ul class="nav nav-pills gap-2 mb-4">
+    <li class="nav-item">
+      <a class="nav-link fw-semibold {% if tab != 'profesional' %}active{% endif %}" href="{% url 'register' %}?tipo=cliente">
+        <i class="bi bi-building me-1"></i> Soy Cliente (Empresa / Institución / Persona)
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link fw-semibold {% if tab == 'profesional' %}active{% endif %}" href="{% url 'register' %}?tipo=profesional">
+        <i class="bi bi-briefcase me-1"></i> Soy Profesional (Registro gratuito)
+      </a>
+    </li>
+  </ul>
+
+  {% if tab != 'profesional' %}
+  <form method="post" action="{% url 'register' %}?tipo=cliente">
+    {% csrf_token %}
+    <input type="hidden" name="form_type" value="cliente">
+    {% if cli_form.errors %}
+    <div class="alert alert-danger small">{{ cli_form.errors }}</div>
+    {% endif %}
+
+    <div class="mb-3">
+      <label class="form-label small fw-bold" for="id_tipo_cliente">Tipo de cliente (RF-02)</label>
+      <select name="tipo_cliente" id="id_tipo_cliente" class="form-select">
+        {% for val, lbl in cli_form.fields.tipo_cliente.choices %}
+        <option value="{{ val }}" {% if cli_form.tipo_cliente.value == val %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-5">
+        <label class="form-label small fw-bold" id="lbl-rut" for="id_rut">RUT / RUN (con guión)</label>
+        <input name="rut" id="id_rut" value="{{ cli_form.rut.value|default:'' }}" class="form-control" placeholder="11.111.111-1" required>
+      </div>
+      <div class="col-md-7">
+        <label class="form-label small fw-bold" for="id_nombre_entidad">Nombre o Razón Social</label>
+        <input name="nombre_entidad" id="id_nombre_entidad" value="{{ cli_form.nombre_entidad.value|default:'' }}" class="form-control" placeholder="Ej: Junta de Vecinos Curicó Norte" required>
+      </div>
+    </div>
+
+    <div class="mb-3" id="box-proyecto">
+      <label class="form-label small fw-bold" for="id_proyecto_fondo">Proyecto o Fondo público a rendir (solo instituciones)</label>
+      <input name="proyecto_fondo" id="id_proyecto_fondo" value="{{ cli_form.proyecto_fondo.value|default:'' }}" class="form-control" placeholder="Ej: Fondo Social 2026">
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label small fw-bold" for="id_email">Correo electrónico</label>
+        <input name="email" id="id_email" type="email" value="{{ cli_form.email.value|default:'' }}" class="form-control" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-bold" for="id_password">Contraseña (mín. 6 caracteres)</label>
+        <input name="password" id="id_password" type="password" class="form-control" minlength="6" required>
+      </div>
+    </div>
+
+    <div class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" name="acepta_intermediacion" id="id_acepta_cli" required>
+      <label class="form-check-label small" for="id_acepta_cli">
+        Acepto los Términos y Condiciones: declaro que Somos Multiespacio Curicó opera como <strong>Intermediario Puro de Servicios</strong> (exento de responsabilidad civil por prestación directa).
+      </label>
+    </div>
+
+    <button type="submit" class="btn btn-somos w-100">Crear cuenta de Cliente</button>
+  </form>
+  {% else %}
+  <form method="post" action="{% url 'register' %}?tipo=profesional">
+    {% csrf_token %}
+    <input type="hidden" name="form_type" value="profesional">
+    {% if pro_form.errors %}
+    <div class="alert alert-danger small">{{ pro_form.errors }}</div>
+    {% endif %}
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-7">
+        <label class="form-label small fw-bold" for="id_nombre">Nombre completo</label>
+        <input name="nombre" id="id_nombre" value="{{ pro_form.nombre.value|default:'' }}" class="form-control" placeholder="Ej: Javiera Méndez" required>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small fw-bold" for="id_rut_pro">RUT / RUN</label>
+        <input name="rut" id="id_rut_pro" value="{{ pro_form.rut.value|default:'' }}" class="form-control" placeholder="11.111.111-1" required>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label small fw-bold" for="id_especialidad">Especialidad</label>
+        <select name="especialidad" id="id_especialidad" class="form-select">
+          {% for val, lbl in pro_form.fields.especialidad.choices %}
+          <option value="{{ val }}">{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-bold" for="id_region">Región</label>
+        <select name="region" id="id_region" class="form-select">
+          {% for val, lbl in pro_form.fields.region.choices %}
+          <option value="{{ val }}">{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label small fw-bold" for="id_credenciales">Credenciales verificables (Título / Registro SIS / Inicio SII)</label>
+      <input name="credenciales" id="id_credenciales" value="{{ pro_form.credenciales.value|default:'' }}" class="form-control" placeholder="Ej: Título Kinesiología, Registro SIS #45120, Inicio SII" required>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label small fw-bold" for="id_bio">Breve reseña profesional</label>
+      <textarea name="bio" id="id_bio" class="form-control" rows="2" placeholder="Cuéntale a empresas y familias tu enfoque de atención..."></textarea>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label small fw-bold" for="id_email_pro">Correo electrónico</label>
+        <input name="email" id="id_email_pro" type="email" value="{{ pro_form.email.value|default:'' }}" class="form-control" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-bold" for="id_pass_pro">Contraseña (mín. 6 caracteres)</label>
+        <input name="password" id="id_pass_pro" type="password" class="form-control" minlength="6" required>
+      </div>
+    </div>
+
+    <div class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" name="acepta_intermediacion" id="id_acepta_pro" required>
+      <label class="form-check-label small" for="id_acepta_pro">
+        Acepto T&amp;C: registro gratuito, Somos actúa como <strong>Intermediario Puro</strong>, se aplica Take Rate del {{ somos_config.take_rate_pct }}% al liberar Escrow y mi perfil quedará pendiente hasta validación de Administración.
+      </label>
+    </div>
+
+    <button type="submit" class="btn btn-turquesa w-100">Postular gratis como Profesional</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Acceso restringido – Somos Multiespacio Curicó{% endblock %}
+
+{% block content %}
+<div class="tarjeta mx-auto text-center py-5 my-4" style="max-width:560px">
+  <div class="avatar avatar-lg mx-auto mb-3" style="background:var(--somos-coral)">
+    <i class="bi bi-shield-lock-fill"></i>
+  </div>
+  <h1 class="h3 mb-2">Acceso restringido por rol (RBAC)</h1>
+  <p class="text-secondary mb-4">
+    Tu cuenta actual tiene rol <strong>{{ current_role|title }}</strong>, pero esta vista requiere privilegios de <strong>{{ required_roles|join:" / "|title }}</strong>.
+  </p>
+  <div class="d-flex justify-content-center gap-2">
+    <a href="{% url 'home' %}" class="btn btn-somos">Volver al Directorio</a>
+    <form method="post" action="{% url 'logout' %}" class="m-0">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-somos-borde">Cambiar de cuenta</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

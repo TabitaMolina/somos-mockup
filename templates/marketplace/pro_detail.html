@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% load somos_extras %}
+{% block title %}{{ pro.nombre_completo }} – Somos Multiespacio Curicó{% endblock %}
+
+{% block content %}
+<p class="mb-3"><a href="{% url 'home' %}" class="text-decoration-none fw-semibold"><i class="bi bi-arrow-left"></i> Volver al directorio</a></p>
+
+<div class="row g-4">
+  <section class="col-lg-7">
+    <div class="tarjeta mb-4">
+      <div class="d-flex flex-wrap gap-3 align-items-center">
+        <div class="avatar avatar-lg" style="background:{{ pro.color_avatar }}">{{ pro.iniciales }}</div>
+        <div class="flex-grow-1">
+          <div class="d-flex flex-wrap gap-2 mb-1">
+            <span class="etiqueta">{{ pro.especialidad }}</span>
+            <span class="etiqueta etiqueta-turquesa"><i class="bi bi-patch-check-fill"></i> Credenciales verificadas</span>
+          </div>
+          <h1 class="h2 mb-1">{{ pro.nombre_completo }}</h1>
+          <p class="small text-secondary mb-0">
+            <span class="estrellas">{{ pro.rating_promedio|stars }}</span>
+            <strong>{{ pro.rating_promedio }}</strong> ({{ pro.total_resenas }} reseñas) ·
+            <i class="bi bi-geo-alt"></i> {{ pro.region }} · {{ pro.modalidades_texto }}
+          </p>
+        </div>
+      </div>
+      <p class="mt-3 mb-3">{{ pro.bio }}</p>
+      <div class="d-flex flex-wrap gap-2">
+        {% for cred in pro.credenciales_lista %}
+        <span class="badge rounded-pill text-bg-light border text-dark"><i class="bi bi-file-earmark-check text-success me-1"></i>{{ cred }}</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <h2 class="h4 mb-3">Reseñas verificadas por transacción</h2>
+    {% for r in resenas %}
+    <div class="tarjeta mb-2">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span class="estrellas">{{ r.estrellas|stars }}</span>
+        <span class="small text-secondary"><i class="bi bi-check-circle-fill text-success"></i> {{ r.autor_nombre }}</span>
+      </div>
+      <p class="mb-0 text-secondary small">"{{ r.comentario }}"</p>
+    </div>
+    {% empty %}
+    <div class="tarjeta text-secondary small">Aún no tiene reseñas registradas.</div>
+    {% endfor %}
+  </section>
+
+  <aside class="col-lg-5">
+    <form method="post" action="{% url 'cart_add' %}" class="tarjeta position-sticky" style="top:86px;">
+      {% csrf_token %}
+      <h2 class="h4 mb-3"><i class="bi bi-calendar-check me-1"></i> Reserva tu servicio</h2>
+
+      <p class="fw-bold small mb-2">1. Elige un servicio del catálogo</p>
+      <div class="d-flex flex-column gap-2 mb-3">
+        {% for s in servicios %}
+        <label class="p-3 rounded-3 border d-flex justify-content-between align-items-center gap-2" style="cursor:pointer;">
+          <span class="d-flex align-items-start gap-2">
+            <input type="radio" name="service_id" value="{{ s.id }}" class="form-check-input mt-1" {% if forloop.first %}checked{% endif %} required>
+            <span>
+              <strong class="d-block small">{{ s.nombre }}</strong>
+              <span class="small text-secondary"><i class="bi bi-clock"></i> {{ s.duracion_min }} min · {{ s.modalidad }}</span>
+            </span>
+          </span>
+          <span class="precio">{{ s.precio|clp }}</span>
+        </label>
+        {% endfor %}
+      </div>
+
+      <p class="fw-bold small mb-2">2. Selecciona fecha y hora disponible</p>
+      <div class="mb-3">
+        {% for dia in dias_unicos %}
+        <div class="mb-2">
+          <span class="small fw-bold text-secondary d-block mb-1">{{ dia }}</span>
+          {% for slot in slots %}
+            {% if slot.dia_etiqueta == dia %}
+              {% if slot.ocupado %}
+              <span class="slot-label ocupado" title="Horario ya reservado">{{ slot.hora_etiqueta }}</span>
+              {% else %}
+              <input type="radio" class="slot-radio" name="slot_id" id="slot-{{ slot.id }}" value="{{ slot.id }}" required>
+              <label class="slot-label" for="slot-{{ slot.id }}">{{ slot.hora_etiqueta }}</label>
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% empty %}
+        <p class="small text-danger">No hay horarios publicados en este momento.</p>
+        {% endfor %}
+      </div>
+
+      <button type="submit" class="btn btn-somos w-100">
+        <i class="bi bi-cart-plus me-1"></i> Agregar al carrito
+      </button>
+      <p class="small text-secondary text-center mt-2 mb-0">
+        <i class="bi bi-shield-check" style="color:var(--somos-turquesa)"></i> Cargo por gestión: {{ somos_config.service_fee_pct }}% · Pago 100% protegido
+      </p>
+    </form>
+  </aside>
+</div>
+{% endblock %}

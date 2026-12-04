@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% load somos_extras %}
+{% block title %}Panel de Administración – Somos Multiespacio Curicó{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <aside class="col-lg-3">
+    <nav class="lateral" aria-label="Control Maestro">
+      <a class="activo" href="#kpis"><i class="bi bi-speedometer2"></i> Resumen y KPIs</a>
+      <a href="#reglas"><i class="bi bi-sliders"></i> Comisiones y mapa</a>
+      <a href="#validar"><i class="bi bi-person-badge"></i> Validar credenciales</a>
+      <a href="#reputacion"><i class="bi bi-exclamation-triangle"></i> Alertas reputación</a>
+      <a href="#escrow"><i class="bi bi-shield-exclamation"></i> Reclamos y Escrow</a>
+      <a href="#tienda-admin"><i class="bi bi-box2-heart"></i> Tienda y productos</a>
+      <a href="/django-admin/"><i class="bi bi-database-gear"></i> Django DB Admin</a>
+    </nav>
+  </aside>
+
+  <section class="col-lg-9">
+    <h1 class="h2 mb-4" id="kpis"><i class="bi bi-sliders me-2"></i>Control Maestro — Administración Somos</h1>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3"><div class="tarjeta"><span class="small text-secondary">Reservas totales</span><h2 class="h3 mb-0 mt-1">{{ total_reservas }}</h2></div></div>
+      <div class="col-6 col-md-3"><div class="tarjeta"><span class="small text-secondary">Fondos en Escrow</span><h2 class="h4 mb-0 mt-1" style="color:var(--somos-ambar)">{{ en_escrow|clp }}</h2></div></div>
+      <div class="col-6 col-md-3"><div class="tarjeta"><span class="small text-secondary">Ingresos Somos</span><h2 class="h4 mb-0 mt-1" style="color:var(--somos-turquesa)">{{ ingresos_somos|clp }}</h2></div></div>
+      <div class="col-6 col-md-3"><div class="tarjeta"><span class="small text-secondary">Reclamos abiertos</span><h2 class="h3 mb-0 mt-1" style="color:var(--somos-coral)">{{ reclamos_abiertos }}</h2></div></div>
+    </div>
+
+    <form method="post" action="{% url 'admin_dashboard' %}" class="tarjeta mb-4" id="reglas">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="guardar_config">
+      <h2 class="h4 mb-3">Configuración de comisiones y reglas de negocio (RF-47)</h2>
+      <div class="row g-3 align-items-end">
+        <div class="col-6 col-md-2">
+          <label class="form-label small fw-bold">Service Fee (%)</label>
+          <input name="service_fee_pct" type="number" step="0.5" value="{{ somos_config.service_fee_pct }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small fw-bold">Take Rate (%)</label>
+          <input name="take_rate_pct" type="number" step="0.5" value="{{ somos_config.take_rate_pct }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small fw-bold">Plazo reclamo (d)</label>
+          <input name="claim_window_days" type="number" value="{{ somos_config.claim_window_days }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small fw-bold">Nota mínima ★</label>
+          <input name="min_rating" type="number" step="0.1" value="{{ somos_config.min_rating }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-bold">Proveedor de Pagos (PSP)</label>
+          <input name="psp_name" value="{{ somos_config.psp_name }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-bold">Dirección tienda física</label>
+          <input name="direccion_tienda" value="{{ somos_config.direccion_tienda }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-bold">Horario tienda</label>
+          <input name="horario_tienda" value="{{ somos_config.horario_tienda }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-bold">Enlace Google Maps</label>
+          <input name="google_maps_url" value="{{ somos_config.google_maps_url }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-9">
+          <label class="form-label small fw-bold">Consulta mapa embebido (dirección o coordenadas para iframe)</label>
+          <input name="google_maps_embed_query" value="{{ somos_config.google_maps_embed_query }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-somos btn-sm w-100">Guardar cambios</button>
+        </div>
+      </div>
+    </form>
+
+    <h2 class="h4 mb-3" id="validar">Profesionales por validar credenciales (RF-43)</h2>
+    <div class="table-responsive tarjeta mb-4">
+      <table class="table align-middle small mb-0">
+        <thead><tr><th>Nombre</th><th>Especialidad / Región</th><th>Credenciales adjuntas</th><th>Acción</th></tr></thead>
+        <tbody>
+          {% for p in pendientes %}
+          <tr>
+            <td><strong>{{ p.nombre_completo }}</strong><br><span class="text-secondary">{{ p.user.email }}</span></td>
+            <td>{{ p.especialidad }} · {{ p.region }}</td>
+            <td>
+              {% for c in p.credenciales_lista %}<span class="badge text-bg-light border text-dark me-1">{{ c }}</span>{% endfor %}
+            </td>
+            <td class="text-nowrap">
+              <form method="post" action="{% url 'admin_dashboard' %}" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="pro_id" value="{{ p.id }}">
+                <button type="submit" name="accion" value="aprobar_pro" class="btn btn-turquesa btn-sm">Aprobar</button>
+                <button type="submit" name="accion" value="rechazar_pro" class="btn btn-coral btn-sm">Rechazar</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-center text-secondary py-3">No hay solicitudes pendientes de validación.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="h4 mb-3" id="reputacion">Alertas de reputación bajo {{ somos_config.min_rating }}★ (RF-41, RF-42)</h2>
+    <div class="table-responsive tarjeta mb-4">
+      <table class="table align-middle small mb-0">
+        <thead><tr><th>Profesional</th><th>Especialidad</th><th>Calificación</th><th>Estado</th><th>Acción</th></tr></thead>
+        <tbody>
+          {% for p in alertas_reputacion %}
+          <tr>
+            <td><strong>{{ p.nombre_completo }}</strong></td>
+            <td>{{ p.especialidad }}</td>
+            <td><span class="etiqueta etiqueta-coral">{{ p.rating_promedio }} ★ ({{ p.total_resenas }})</span></td>
+            <td>{% if p.suspendido %}<span class="badge bg-danger">Suspendido</span>{% else %}<span class="badge bg-warning text-dark">Alerta activa</span>{% endif %}</td>
+            <td>
+              <form method="post" action="{% url 'admin_dashboard' %}" class="m-0">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="toggle_suspension">
+                <input type="hidden" name="pro_id" value="{{ p.id }}">
+                {% if p.suspendido %}
+                <button type="submit" class="btn btn-turquesa btn-sm">Reactivar</button>
+                {% else %}
+                <button type="submit" class="btn btn-coral btn-sm">Suspender</button>
+                {% endif %}
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center text-secondary py-3">Todos los profesionales activos superan la nota mínima.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="h4 mb-3" id="escrow">Reclamos y control de Fondos en Garantía (Escrow)</h2>
+    <div class="table-responsive tarjeta">
+      <table class="table align-middle small mb-0">
+        <thead><tr><th>ID</th><th>Servicio / Profesional</th><th>Detalle / Motivo</th><th>Monto / Somos</th><th>Estado</th><th>Resolución Admin</th></tr></thead>
+        <tbody>
+          {% for b in bookings %}
+          <tr>
+            <td><strong>{{ b.codigo_tx }}</strong></td>
+            <td>{{ b.servicio.nombre }}<br><span class="text-secondary">{{ b.profesional.nombre_completo }}</span></td>
+            <td>{% if b.motivo_reclamo %}<span class="text-danger fw-bold">"{{ b.motivo_reclamo }}"</span>{% else %}<span class="text-secondary">Sin reclamos</span>{% endif %}</td>
+            <td><strong>{{ b.total_pagado|clp }}</strong><br><span class="text-secondary">Somos: {{ b.ingreso_somos|clp }}</span></td>
+            <td><span class="etiqueta">{{ b.get_estado_display }}</span></td>
+            <td class="text-nowrap">
+              {% if b.estado == 'en_reclamo' %}
+              <form method="post" action="{% url 'admin_dashboard' %}" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="booking_id" value="{{ b.id }}">
+                <button type="submit" name="accion" value="reembolsar" class="btn btn-coral btn-sm">Reembolsar 100%</button>
+                <button type="submit" name="accion" value="liberar_escrow" class="btn btn-turquesa btn-sm">Liberar a pro</button>
+              </form>
+              {% else %}
+              <span class="text-secondary">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-center text-secondary py-4">Aún no existen transacciones registradas en base de datos.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <h2 class="h4 mb-3 mt-4" id="tienda-admin">Gestión de Tienda y Productos ({{ productos|length }})</h2>
+    <div class="tarjeta mb-4">
+      <form method="post" action="{% url 'admin_dashboard' %}" class="row g-2 align-items-end mb-4 pb-3 border-bottom">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="agregar_producto">
+        <div class="col-md-4">
+          <label class="form-label small fw-bold">Nombre del producto</label>
+          <input name="nombre" class="form-control form-control-sm" placeholder="Ej: Manta sensorial" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-bold">Categoría</label>
+          <select name="categoria" class="form-select form-select-sm">
+            {% for c in categorias_prod %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small fw-bold">Precio CLP</label>
+          <input name="precio" type="number" min="1000" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-6 col-md-1">
+          <label class="form-label small fw-bold">Stock</label>
+          <input name="stock" type="number" min="1" value="10" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-somos btn-sm w-100">Publicar</button>
+        </div>
+        <div class="col-12">
+          <input name="descripcion" class="form-control form-control-sm" placeholder="Descripción breve del producto..." required>
+          <input type="hidden" name="retiro_tienda" value="on">
+          <input type="hidden" name="envio_chile" value="on">
+        </div>
+      </form>
+
+      <div class="table-responsive">
+        <table class="table align-middle small mb-0">
+          <thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Órdenes</th></tr></thead>
+          <tbody>
+            {% for pr in productos %}
+            <tr>
+              <td><strong>{{ pr.nombre }}</strong></td>
+              <td>{{ pr.categoria }}</td>
+              <td>{{ pr.precio|clp }}</td>
+              <td>{{ pr.stock }}</td>
+              <td>{{ pr.orders.count }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

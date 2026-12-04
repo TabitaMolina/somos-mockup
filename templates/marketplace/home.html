@@ -1,0 +1,320 @@
+{% extends 'base.html' %}
+{% load somos_extras static %}
+{% block title %}Somos Multiespacio Curicó – Bienestar Integral, Servicios y Tienda{% endblock %}
+
+{% block content %}
+<!-- 1. BENTO HERO ASIMÉTRICO (Identidad única de 4 colores Somos) -->
+<section class="bento-hero mb-5">
+  <div class="hero-panel">
+    <div class="mb-3">
+      <span class="etiqueta"><i class="bi bi-sparkles"></i> Somos Multiespacio Curicó · B2B &amp; Comunidad</span>
+    </div>
+    <h1 class="mb-3">Bienestar <span class="accent-word">verificado</span> para empresas, comunidades y familias</h1>
+    <p class="text-secondary mb-4" style="max-width:540px;">
+      Agenda especialistas con credenciales validadas y pago 100% protegido, o compra productos de bienestar y regulación sensorial con retiro en Curicó.
+    </p>
+
+    <form method="get" action="{% url 'home' %}#catalogo" class="search-command d-flex flex-wrap gap-2 align-items-center mb-3">
+      <div class="flex-grow-1">
+        <input name="q" value="{{ q }}" class="form-control border-0 shadow-none bg-transparent" placeholder="Ej: Pausa activa, Psicología, Masoterapia...">
+      </div>
+      <select name="region" class="form-select border-0 bg-white rounded-3 w-auto small fw-semibold">
+        <option value="Todas">Todo Chile</option>
+        {% for r in regiones %}
+        <option value="{{ r }}" {% if region == r %}selected{% endif %}>{{ r }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-somos px-4" type="submit"><i class="bi bi-search me-1"></i> Buscar</button>
+    </form>
+
+    <div class="d-flex flex-wrap gap-3 small text-secondary">
+      <span><i class="bi bi-check-circle-fill me-1" style="color:var(--somos-turquesa)"></i>Factura · Fondos públicos · Boleta</span>
+      <span><i class="bi bi-shield-lock-fill me-1" style="color:var(--somos-morado)"></i>Garantía de reembolso 100%</span>
+    </div>
+  </div>
+
+  <!-- Mosaico Bento de 4 bloques con los 4 colores exactos del isotipo -->
+  <div class="bento-mosaic">
+    <a href="#catalogo" class="bento-tile bento-morado">
+      <div class="bento-icon-circle" style="background:rgba(255,255,255,0.16); color:#fff;">
+        <i class="bi bi-patch-check-fill"></i>
+      </div>
+      <div>
+        <h2>Red Verificada</h2>
+        <p class="small mb-0 opacity-75">Especialistas con títulos y registro SIS aprobados.</p>
+      </div>
+    </a>
+
+    <a href="{% url 'flow_architecture' %}" class="bento-tile bento-turquesa">
+      <div class="bento-icon-circle" style="background:rgba(0,148,148,0.14); color:var(--somos-turquesa-dark);">
+        <i class="bi bi-shield-check"></i>
+      </div>
+      <div>
+        <h2>Pago Protegido</h2>
+        <p class="small mb-0">Tu dinero se libera solo cuando el servicio se realiza.</p>
+      </div>
+    </a>
+
+    <a href="{% url 'products' %}" class="bento-tile bento-ambar">
+      <div class="bento-icon-circle" style="background:rgba(248,156,44,0.2); color:#8A4F05;">
+        <i class="bi bi-bag-heart-fill"></i>
+      </div>
+      <div>
+        <h2>Tienda Somos</h2>
+        <p class="small mb-0">Kits corporativos y regulación sensorial en stock.</p>
+      </div>
+    </a>
+
+    <a href="#ubicacion" class="bento-tile bento-coral">
+      <div class="bento-icon-circle" style="background:rgba(240,56,80,0.15); color:#A61B2E;">
+        <i class="bi bi-geo-alt-fill"></i>
+      </div>
+      <div>
+        <h2>Curicó Presencial</h2>
+        <p class="small mb-0">Ver mapa, horarios y retiro gratuito en tienda.</p>
+      </div>
+    </a>
+  </div>
+</section>
+
+<!-- 2. ESPECIALISTAS CON CHIPS HORIZONTALES + DRAWER DE FILTROS (SIN SIDEBAR CLÁSICA) -->
+<section id="catalogo" class="mb-5">
+  <div class="section-heading">
+    <div>
+      <span class="etiqueta mb-2">Directorio en vivo</span>
+      <h2 class="h3 mb-0">Elige tu especialista</h2>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <button type="button" class="btn btn-somos-borde btn-sm" data-bs-toggle="offcanvas" data-bs-target="#filtrosDrawer" aria-controls="filtrosDrawer">
+        <i class="bi bi-sliders2 me-1"></i> Más filtros
+      </button>
+      <form method="get" action="{% url 'home' %}#catalogo" class="m-0">
+        <input type="hidden" name="q" value="{{ q }}">
+        <input type="hidden" name="region" value="{{ region }}">
+        <input type="hidden" name="precio_max" value="{{ precio_max }}">
+        {% for esp in especialidades_sel %}<input type="hidden" name="especialidad" value="{{ esp }}">{% endfor %}
+        {% for m in modalidades_sel %}<input type="hidden" name="modalidad" value="{{ m }}">{% endfor %}
+        <select name="ordenar" class="form-select form-select-sm rounded-3" aria-label="Ordenar especialistas" onchange="this.form.submit()">
+          <option value="rating" {% if ordenar == 'rating' %}selected{% endif %}>Mejor calificados</option>
+          <option value="precio_asc" {% if ordenar == 'precio_asc' %}selected{% endif %}>Menor precio</option>
+          <option value="precio_desc" {% if ordenar == 'precio_desc' %}selected{% endif %}>Mayor precio</option>
+        </select>
+      </form>
+    </div>
+  </div>
+
+  <!-- Chips táctiles horizontales (súper intuitivos en móvil y escritorio) -->
+  <div class="chip-scroller mb-4" aria-label="Filtrar por especialidad">
+    <a href="{% url 'home' %}#catalogo" class="filter-chip {% if not especialidades_sel %}activo{% endif %}">
+      Todos ({{ pros|length }})
+    </a>
+    {% for esp in especialidades_opts %}
+    <a href="{% url 'home' %}?especialidad={{ esp|urlencode }}#catalogo" class="filter-chip {% if esp in especialidades_sel %}activo{% endif %}">
+      {{ esp }}
+    </a>
+    {% endfor %}
+  </div>
+
+  {% if pros %}
+  <div class="row g-3 g-lg-4">
+    {% for p in pros %}
+    <div class="col-md-6 col-lg-4">
+      <article class="tarjeta tarjeta-pro h-100 d-flex flex-column gap-3">
+        <div class="pro-top-bar" style="background:{{ p.color_avatar }}"></div>
+
+        <div class="d-flex justify-content-between align-items-start gap-2 pt-1">
+          <div class="d-flex align-items-center gap-3 min-w-0">
+            <div class="avatar" style="background:{{ p.color_avatar }}">{{ p.iniciales }}</div>
+            <div class="min-w-0">
+              <h3 class="h5 mb-0 text-truncate">{{ p.nombre_completo }}</h3>
+              <span class="small text-secondary d-block text-truncate">{{ p.especialidad }}</span>
+            </div>
+          </div>
+          {% if p.rating_promedio < somos_config.min_rating %}
+          <span class="etiqueta etiqueta-coral flex-shrink-0">Revisión</span>
+          {% else %}
+          <span class="etiqueta etiqueta-turquesa flex-shrink-0"><i class="bi bi-patch-check-fill"></i></span>
+          {% endif %}
+        </div>
+
+        <p class="small text-secondary mb-0">{{ p.bio|truncatechars:95 }}</p>
+
+        <div class="d-flex flex-wrap gap-2 small text-secondary">
+          <span class="etiqueta etiqueta-neutra"><i class="bi bi-geo-alt"></i> {{ p.region }}</span>
+          <span class="etiqueta etiqueta-neutra">{{ p.modalidades_texto }}</span>
+          <span class="etiqueta etiqueta-ambar"><i class="bi bi-star-fill"></i> {{ p.rating_promedio }} ({{ p.total_resenas }})</span>
+        </div>
+
+        <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+          <div>
+            <span class="small text-secondary d-block" style="font-size:0.72rem;">Tarifa desde</span>
+            <span class="precio">{{ p.precio_minimo|clp }}</span>
+          </div>
+          <a class="btn btn-somos btn-sm" href="{% url 'pro_detail' p.pk %}">Ver agenda <i class="bi bi-arrow-right ms-1"></i></a>
+        </div>
+      </article>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="tarjeta text-center py-5">
+    <p class="text-secondary mb-3">No hay especialistas disponibles con esos criterios.</p>
+    <a class="btn btn-somos-borde btn-sm" href="{% url 'home' %}#catalogo">Mostrar todos</a>
+  </div>
+  {% endif %}
+</section>
+
+<!-- Drawer deslizante de filtros avanzados -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="filtrosDrawer" aria-labelledby="filtrosDrawerLabel">
+  <div class="offcanvas-header border-bottom">
+    <h3 class="h5 mb-0" id="filtrosDrawerLabel">Filtros avanzados</h3>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
+  </div>
+  <div class="offcanvas-body">
+    <form method="get" action="{% url 'home' %}#catalogo" class="d-flex flex-column gap-3">
+      <div>
+        <label class="form-label small fw-bold" for="d-buscar">Buscar palabra clave</label>
+        <input id="d-buscar" name="q" value="{{ q }}" class="form-control" placeholder="Nombre o servicio">
+      </div>
+      <div>
+        <label class="form-label small fw-bold" for="d-region">Región</label>
+        <select id="d-region" name="region" class="form-select">
+          <option value="Todas">Todas las regiones</option>
+          {% for r in regiones %}
+          <option value="{{ r }}" {% if region == r %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <p class="small fw-bold mb-2">Modalidad</p>
+        {% for m in modalidades_opts %}
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="modalidad" value="{{ m }}" id="dm-{{ forloop.counter }}" {% if m in modalidades_sel %}checked{% endif %}>
+          <label class="form-check-label small" for="dm-{{ forloop.counter }}">{{ m }}</label>
+        </div>
+        {% endfor %}
+      </div>
+      <div>
+        <label class="form-label small fw-bold" for="d-precio">Precio máximo: <span id="d-lbl-precio">{{ precio_max|clp }}</span></label>
+        <input id="d-precio" name="precio_max" type="range" class="form-range" min="10000" max="90000" step="1000" value="{{ precio_max }}" oninput="document.getElementById('d-lbl-precio').textContent='$'+parseInt(this.value,10).toLocaleString('es-CL')">
+      </div>
+      <div class="d-grid gap-2 mt-2">
+        <button type="submit" class="btn btn-somos">Aplicar filtros</button>
+        <a href="{% url 'home' %}#catalogo" class="btn btn-somos-borde">Restablecer</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 3. TIENDA SOMOS · PRODUCTOS DE VENTA -->
+<section id="tienda" class="divider-section">
+  <div class="section-heading">
+    <div>
+      <span class="etiqueta etiqueta-ambar mb-2">Tienda Somos Curicó</span>
+      <h2 class="h3 mb-1">Productos de bienestar y regulación</h2>
+      <p class="text-secondary small mb-0">Compra en línea con retiro gratuito en nuestra tienda física o despacho a todo Chile.</p>
+    </div>
+    <a href="{% url 'products' %}" class="btn btn-somos-borde btn-sm">Explorar tienda completa <i class="bi bi-arrow-right ms-1"></i></a>
+  </div>
+
+  <div class="row g-3 g-lg-4">
+    {% for prod in productos_destacados %}
+    <div class="col-sm-6 col-lg-3">
+      <article class="tarjeta tarjeta-pro h-100 d-flex flex-column gap-3">
+        <div class="product-visual" style="background: color-mix(in srgb, {{ prod.color_acento }} 11%, white); color: {{ prod.color_acento }};">
+          <i class="bi {{ prod.icono }}"></i>
+        </div>
+        <div>
+          <span class="etiqueta etiqueta-neutra mb-2">{{ prod.categoria }}</span>
+          <h3 class="h6 mb-1">{{ prod.nombre }}</h3>
+          <p class="small text-secondary mb-0">{{ prod.descripcion|truncatechars:72 }}</p>
+        </div>
+        <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+          <div>
+            <span class="precio d-block">{{ prod.precio|clp }}</span>
+            <span class="small text-secondary" style="font-size:0.72rem;">Stock: {{ prod.stock }}</span>
+          </div>
+          <form method="post" action="{% url 'cart_add_product' %}" class="m-0">
+            {% csrf_token %}
+            <input type="hidden" name="product_id" value="{{ prod.id }}">
+            <input type="hidden" name="cantidad" value="1">
+            <button type="submit" class="btn btn-somos btn-sm" title="Agregar a la bolsa">
+              <i class="bi bi-bag-plus me-1"></i> Llevar
+            </button>
+          </form>
+        </div>
+      </article>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 4. CÓMO FUNCIONA TU GARANTÍA -->
+<section class="divider-section">
+  <div class="journey-strip">
+    <div>
+      <span class="journey-num" style="background:var(--somos-morado-soft);color:var(--somos-morado);">1</span>
+      <h3 class="h5 mb-1">Reserva o compra</h3>
+      <p class="small text-secondary mb-0">Elige factura para empresas, respaldo para fondos públicos o boleta personal en pocos clics.</p>
+    </div>
+    <div>
+      <span class="journey-num" style="background:var(--somos-turquesa-soft);color:var(--somos-turquesa-dark);">2</span>
+      <h3 class="h5 mb-1">Pago 100% protegido</h3>
+      <p class="small text-secondary mb-0">Tu dinero queda resguardado hasta que recibas la atención. Si el especialista no asiste, te devolvemos el 100%.</p>
+    </div>
+    <div>
+      <span class="journey-num" style="background:var(--somos-ambar-soft);color:#8A4F05;">3</span>
+      <h3 class="h5 mb-1">Califica tu experiencia</h3>
+      <p class="small text-secondary mb-0">Al finalizar el servicio se transfiere al especialista y puedes evaluar tu experiencia de 1 a 5★.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. MAPA BENTO DE LA TIENDA FÍSICA -->
+<section id="ubicacion" class="divider-section">
+  <div class="map-bento">
+    <div class="row g-0 align-items-stretch">
+      <div class="col-lg-5 p-4 p-lg-5 d-flex flex-column justify-content-center">
+        <span class="etiqueta etiqueta-coral align-self-start mb-3"><i class="bi bi-geo-alt-fill"></i> Visítanos en Curicó</span>
+        <h2 class="h3 mb-2">Somos Multiespacio Curicó</h2>
+        <p class="text-secondary small mb-4">
+          Espacio inclusivo y acogedor para atenciones presenciales, retiro de productos de nuestra tienda y coordinación con organizaciones locales.
+        </p>
+
+        <div class="d-flex flex-column gap-3 small mb-4">
+          <div class="d-flex gap-2">
+            <i class="bi bi-pin-map mt-1" style="color:var(--somos-morado)"></i>
+            <div><strong class="d-block">Dirección</strong><span class="text-secondary">{{ somos_config.direccion_tienda }}</span></div>
+          </div>
+          <div class="d-flex gap-2">
+            <i class="bi bi-clock mt-1" style="color:var(--somos-turquesa)"></i>
+            <div><strong class="d-block">Horario tienda y retiros</strong><span class="text-secondary">{{ somos_config.horario_tienda }}</span></div>
+          </div>
+          <div class="d-flex gap-2">
+            <i class="bi bi-instagram mt-1" style="color:var(--somos-coral)"></i>
+            <div><strong class="d-block">Instagram</strong><a href="https://www.instagram.com/somosmultiespaciocurico/" target="_blank" rel="noopener" class="fw-semibold text-decoration-none">@somosmultiespaciocurico</a></div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{{ somos_config.google_maps_url }}" target="_blank" rel="noopener" class="btn btn-somos">
+            <i class="bi bi-map me-1"></i> Abrir en Google Maps
+          </a>
+          <a href="{% url 'products' %}" class="btn btn-somos-borde">Ver tienda</a>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="map-frame-wrap">
+          <iframe
+            title="Ubicación Somos Multiespacio Curicó"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            src="https://maps.google.com/maps?q={{ somos_config.google_maps_embed_query|urlencode }}&t=&z=15&ie=UTF8&iwloc=&output=embed">
+          </iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

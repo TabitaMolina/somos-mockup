@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% load somos_extras %}
+{% block title %}Mis Reservas y Compras – Somos Multiespacio Curicó{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="mb-0"><i class="bi bi-shield-check me-2"></i>Mis reservas y compras</h1>
+  <a href="{% url 'home' %}" class="btn btn-somos-borde btn-sm"><i class="bi bi-plus-lg me-1"></i> Agendar nuevo servicio</a>
+</div>
+
+{% if not bookings %}
+<div class="tarjeta text-center py-5">
+  <i class="bi bi-calendar2-x fs-1 text-secondary"></i>
+  <h2 class="h5 text-secondary mt-2">Aún no tienes reservas registradas</h2>
+  <p class="text-secondary small mb-4">Explora el directorio de especialistas verificados para agendar tu primera atención.</p>
+  <a class="btn btn-somos" href="{% url 'home' %}">Explorar especialistas</a>
+</div>
+{% else %}
+<div class="d-flex flex-column gap-4">
+  {% for b in bookings %}
+  <article class="tarjeta">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+      <div>
+        <span class="etiqueta me-1">{{ b.codigo_tx }}</span>
+        <span class="etiqueta {% if b.estado == 'en_reclamo' %}etiqueta-coral{% elif b.estado == 'pagada' %}etiqueta-ambar{% else %}etiqueta-turquesa{% endif %}">
+          {{ b.get_estado_display }}
+        </span>
+        <h2 class="h4 mt-2 mb-0">{{ b.servicio.nombre }}</h2>
+        <p class="small text-secondary mb-0">
+          Profesional: <strong>{{ b.profesional.nombre_completo }}</strong> · {{ b.dia_etiqueta }} a las {{ b.hora_etiqueta }} hrs ·
+          {{ b.documento_tributario }} ({{ b.rut_cliente }})
+        </p>
+      </div>
+      <div class="text-end">
+        <div class="precio">{{ b.total_pagado|clp }}</div>
+        <span class="small text-secondary">Neto pro: {{ b.neto_profesional|clp }}</span>
+      </div>
+    </div>
+
+    {% if b.estado == 'en_reclamo' %}
+    <div class="pasos">
+      <div class="paso hecho">1. Pagada (Escrow)</div>
+      <div class="paso reclamo">2. En reclamo<br><small>Fondos congelados</small></div>
+      <div class="paso pendiente">3. Revisión Admin</div>
+      <div class="paso">4. Reembolso / Liberación</div>
+    </div>
+    <div class="alert alert-danger small mb-3">
+      <strong>Reclamo en revisión:</strong> "{{ b.motivo_reclamo }}". El dinero permanece retenido hasta resolución de Administración.
+    </div>
+    {% elif b.estado == 'reembolsada' %}
+    <div class="pasos">
+      <div class="paso hecho">1. Pagada</div>
+      <div class="paso hecho">2. En reclamo</div>
+      <div class="paso activo-actual">3. Reembolsada 100%<br><small>Devuelto al cliente</small></div>
+    </div>
+    {% else %}
+    <div class="pasos">
+      <div class="paso hecho">1. Pagada<br><small>Dinero retenido</small></div>
+      <div class="paso {% if b.estado == 'finalizada' %}activo-actual{% elif b.estado == 'liquidada' or b.estado == 'calificada' %}hecho{% else %}pendiente{% endif %}">
+        2. Finalizada<br><small>Plazo {{ somos_config.claim_window_days }}d</small>
+      </div>
+      <div class="paso {% if b.estado == 'liquidada' %}activo-actual{% elif b.estado == 'calificada' %}hecho{% endif %}">
+        3. Liquidada<br><small>Fondos al profesional</small>
+      </div>
+      <div class="paso {% if b.estado == 'calificada' %}hecho{% endif %}">
+        4. Calificada<br><small>Reputación</small>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if b.estado == 'pagada' %}
+    <div class="alert alert-light border small mb-3">
+      <i class="bi bi-info-circle" style="color:var(--somos-morado)"></i>
+      El profesional marcará este servicio como <strong>Finalizado</strong> desde su portal una vez prestado. Si no asiste, puedes abrir un reclamo abajo.
+    </div>
+    {% elif b.estado == 'finalizada' %}
+    <form method="post" action="{% url 'my_bookings' %}" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      {% csrf_token %}
+      <input type="hidden" name="booking_id" value="{{ b.id }}">
+      <input type="hidden" name="accion" value="confirmar_liberar">
+      <button type="submit" class="btn btn-turquesa btn-sm">
+        <i class="bi bi-check2-circle me-1"></i> Confirmar que recibí el servicio
+      </button>
+      <span class="small text-secondary">O se libera automáticamente al vencer los {{ somos_config.claim_window_days }} días sin reclamo.</span>
+    </form>
+    {% elif b.estado == 'liquidada' %}
+    <a href="{% url 'rate_booking' b.codigo_tx %}" class="btn btn-somos btn-sm mb-3">
+      <i class="bi bi-star-fill me-1"></i> Calificar servicio (1 a 5★)
+    </a>
+    {% endif %}
+
+    {% if b.estado == 'pagada' or b.estado == 'finalizada' %}
+    <details class="mb-3">
+      <summary class="small fw-bold" style="color:var(--somos-coral);cursor:pointer;">
+        <i class="bi bi-exclamation-triangle"></i> Reportar incumplimiento / solicitar reembolso
+      </summary>
+      <form method="post" action="{% url 'my_bookings' %}" class="mt-2 p-3 rounded-3 border bg-light">
+        {% csrf_token %}
+        <input type="hidden" name="booking_id" value="{{ b.id }}">
+        <input type="hidden" name="accion" value="abrir_reclamo">
+        <label class="form-label small fw-bold" for="motivo-{{ b.id }}">Describe qué ocurrió:</label>
+        <textarea name="motivo" id="motivo-{{ b.id }}" class="form-control form-control-sm mb-2" rows="2" required placeholder="Ej: El profesional no se presentó a la cita acordada."></textarea>
+        <button type="submit" class="btn btn-coral btn-sm">Enviar reclamo a Administración</button>
+      </form>
+    </details>
+    {% endif %}
+
+    <details>
+      <summary class="small text-secondary fw-bold" style="cursor:pointer;">
+        <i class="bi bi-clock-history"></i> Historial de auditoría ({{ b.audit_logs.count }})
+      </summary>
+      <ul class="mt-2 mb-0 small text-secondary">
+        {% for log in b.audit_logs.all %}
+        <li><strong>{{ log.creado_en|date:"d/m/Y H:i" }}</strong> · {{ log.actor }}: {{ log.accion }}</li>
+        {% endfor %}
+      </ul>
+    </details>
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+{% if product_orders %}
+<section class="mt-5">
+  <h2 class="h4 mb-3">Mis compras en Tienda Somos</h2>
+  <div class="table-responsive tarjeta">
+    <table class="table align-middle small mb-0">
+      <thead><tr><th>Orden</th><th>Producto</th><th>Cantidad</th><th>Entrega</th><th>Documento</th><th>Total</th><th>Estado</th></tr></thead>
+      <tbody>
+        {% for o in product_orders %}
+        <tr>
+          <td><strong>{{ o.codigo_tx }}</strong></td>
+          <td><strong>{{ o.producto.nombre }}</strong></td>
+          <td>{{ o.cantidad }}</td>
+          <td>{{ o.get_modo_entrega_display }}</td>
+          <td>{{ o.documento_tributario }}</td>
+          <td class="fw-bold">{{ o.total_pagado|clp }}</td>
+          <td><span class="etiqueta etiqueta-turquesa">{{ o.get_estado_display }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

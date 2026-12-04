@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load somos_extras %}
+{% block title %}Pago y Facturación – Somos Multiespacio Curicó{% endblock %}
+
+{% block content %}
+<p class="mb-3"><a href="{% url 'cart' %}" class="text-decoration-none fw-semibold"><i class="bi bi-arrow-left"></i> Volver al carrito</a></p>
+<h1 class="mb-4">Datos tributarios y pago protegido (PSP)</h1>
+
+<div class="row g-4">
+  <section class="col-lg-7">
+    <form method="post" action="{% url 'checkout' %}" class="d-flex flex-column gap-4">
+      {% csrf_token %}
+
+      <div class="tarjeta">
+        <h2 class="h4 mb-3">1. Perfil tributario del comprador</h2>
+
+        <label class="form-label small fw-bold" for="tipo_cliente">Tipo de cliente</label>
+        <select name="tipo_cliente" id="tipo_cliente" class="form-select mb-3" onchange="actualizarDoc()">
+          <option value="empresa" {% if profile.tipo_cliente == 'empresa' %}selected{% endif %}>Empresa privada (Factura)</option>
+          <option value="institucion" {% if profile.tipo_cliente == 'institucion' %}selected{% endif %}>Institución / Junta de Vecinos / Org. Comunitaria (Rendición fondos públicos)</option>
+          <option value="persona" {% if profile.tipo_cliente == 'persona' %}selected{% endif %}>Persona natural (Boleta)</option>
+        </select>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-5">
+            <label class="form-label small fw-bold" id="lbl-rut" for="rut">RUT / RUN</label>
+            <input name="rut" id="rut" value="{{ profile.rut }}" class="form-control" placeholder="11.111.111-1" required>
+          </div>
+          <div class="col-md-7">
+            <label class="form-label small fw-bold" id="lbl-nom" for="nombre">Nombre o Razón Social</label>
+            <input name="nombre" id="nombre" value="{{ profile.nombre_entidad }}" class="form-control" required>
+          </div>
+        </div>
+
+        <div id="bloque-inst" class="mb-3 {% if profile.tipo_cliente != 'institucion' %}d-none{% endif %}">
+          <label class="form-label small fw-bold" for="proyecto_fondo">Proyecto / Fondo público a rendir (opcional)</label>
+          <input name="proyecto_fondo" id="proyecto_fondo" value="{{ profile.proyecto_fondo }}" class="form-control" placeholder="Ej: Fondo Social Presidente de la República">
+        </div>
+
+        <span class="etiqueta etiqueta-turquesa" id="badge-doc"><i class="bi bi-receipt"></i> Documento: {{ profile.documento_tributario_label }}</span>
+
+        {% if has_products %}
+        <div class="mt-3 pt-3 border-top">
+          <label class="form-label small fw-bold" for="modo_entrega">Entrega de productos físicos</label>
+          <select name="modo_entrega" id="modo_entrega" class="form-select">
+            <option value="retiro" selected>Retiro gratuito en tienda Somos Curicó ({{ somos_config.direccion_tienda }})</option>
+            <option value="despacho">Despacho a domicilio u oficina</option>
+          </select>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="tarjeta">
+        <h2 class="h4 mb-2">2. Pasarela de Pago con Split Payment y Escrow</h2>
+        <p class="small text-secondary mb-3">
+          Pago gestionado por un PSP (<strong>{{ somos_config.psp_name }}</strong>), con liberación condicionada a la confirmación del servicio, sujeto a validación técnica y comercial del proveedor.
+        </p>
+
+        <div class="escrow-box mb-3 small">
+          <div class="d-flex justify-content-between mb-1"><span>Monto retenido en garantía (Escrow):</span><strong>{{ desglose.total_cliente|clp }}</strong></div>
+          <div class="d-flex justify-content-between text-secondary"><span>Al finalizar · Neto Profesional:</span><span>{{ desglose.neto_profesional|clp }}</span></div>
+          <div class="d-flex justify-content-between text-secondary"><span>Plataforma Somos (Service Fee + Take Rate):</span><span>{{ desglose.ingreso_somos|clp }}</span></div>
+        </div>
+
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" name="acepta_tc" id="acepta_tc" checked required>
+          <label class="form-check-label small" for="acepta_tc">
+            Confirmo Términos y Condiciones: Somos actúa exclusivamente como <strong>Intermediario Puro de Servicios</strong> (RN-08).
+          </label>
+        </div>
+
+        <div class="d-grid gap-2 d-sm-flex">
+          <button type="submit" name="accion" value="pagar" class="btn btn-somos flex-fill">
+            <i class="bi bi-lock-fill me-1"></i> Pagar {{ desglose.total_cliente|clp }} (Aprobar en PSP)
+          </button>
+          <button type="submit" name="accion" value="simular_rechazo" formnovalidate class="btn btn-coral">
+            <i class="bi bi-x-circle me-1"></i> Simular rechazo PSP
+          </button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <aside class="col-lg-5">
+    <div class="tarjeta">
+      <h2 class="h4 mb-3">Resumen de la orden</h2>
+      {% for item in cart %}
+      <div class="pb-2 mb-2 border-bottom small">
+        <strong class="d-block">{{ item.servicio }}{% if item.kind == 'product' %} × {{ item.cantidad }}{% endif %}</strong>
+        <span class="text-secondary">
+          {% if item.kind == 'product' %}Producto · {{ item.profesional }}{% else %}{{ item.profesional }} · {{ item.dia }} {{ item.hora }} hrs{% endif %}
+        </span>
+        <span class="float-end fw-bold">{{ item.subtotal|default:item.precio|clp }}</span>
+      </div>
+      {% endfor %}
+      <div class="fila-total"><span>Subtotal</span><strong>{{ desglose.subtotal|clp }}</strong></div>
+      <div class="fila-total"><span>Service Fee ({{ desglose.service_fee_pct }}%)</span><strong>{{ desglose.service_fee|clp }}</strong></div>
+      <div class="fila-total fs-5"><strong>Total</strong><strong class="precio">{{ desglose.total_cliente|clp }}</strong></div>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function actualizarDoc() {
+  var v = document.getElementById('tipo_cliente').value;
+  var badge = document.getElementById('badge-doc');
+  var inst = document.getElementById('bloque-inst');
+  if (v === 'empresa') {
+    badge.innerHTML = '<i class="bi bi-file-earmark-text"></i> Documento: Factura';
+    inst.classList.add('d-none');
+  } else if (v === 'institucion') {
+    badge.innerHTML = '<i class="bi bi-file-earmark-check"></i> Documento: Factura / Certificado Rendición Fondos Públicos';
+    inst.classList.remove('d-none');
+  } else {
+    badge.innerHTML = '<i class="bi bi-receipt"></i> Documento: Boleta';
+    inst.classList.add('d-none');
+  }
+}
+</script>
+{% endblock %}

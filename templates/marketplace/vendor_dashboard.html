@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% load somos_extras %}
+{% block title %}Portal Profesional – Somos Multiespacio Curicó{% endblock %}
+
+{% block content %}
+{% if pro.estado_validacion != 'aprobado' %}
+<div class="tarjeta mx-auto text-center py-5 my-4" style="max-width:620px;">
+  <div class="avatar avatar-lg mx-auto mb-3" style="background:var(--somos-ambar)">
+    <i class="bi bi-hourglass-split"></i>
+  </div>
+  <h1 class="h3 mb-2">Perfil en validación por Administración</h1>
+  <p class="text-secondary mb-3">
+    Hola <strong>{{ pro.nombre_completo }}</strong>. Tu registro gratuito fue recibido con credenciales: <em>{{ pro.credenciales }}</em>.
+    Estado actual: <span class="etiqueta etiqueta-ambar">{{ pro.get_estado_validacion_display }}</span>.
+  </p>
+  <p class="small text-secondary mb-4">Una vez que Administración apruebe tus documentos en el Panel Admin (RF-43), tu catálogo aparecerá en el directorio público y podrás gestionar tus reservas.</p>
+  <a href="{% url 'home' %}" class="btn btn-somos-borde">Ver directorio público</a>
+</div>
+{% else %}
+<div class="row g-4">
+  <aside class="col-lg-3">
+    <nav class="lateral" aria-label="Portal Profesional">
+      <a class="activo" href="#resumen-pro"><i class="bi bi-speedometer2"></i> Resumen e ingresos</a>
+      <a href="#reservas-pro"><i class="bi bi-calendar2-check"></i> Reservas Escrow</a>
+      <a href="#catalogo-pro"><i class="bi bi-grid"></i> Mi catálogo</a>
+      <a href="#agenda-pro"><i class="bi bi-clock"></i> Mi agenda</a>
+    </nav>
+  </aside>
+
+  <section class="col-lg-9">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" id="resumen-pro">
+      <div>
+        <h1 class="h2 mb-0"><i class="bi bi-briefcase me-2"></i>Portal de {{ pro.nombre_completo }}</h1>
+        <p class="small text-secondary mb-0">{{ pro.especialidad }} · {{ pro.region }} · Take Rate vigente: {{ somos_config.take_rate_pct }}%</p>
+      </div>
+      {% if pro.suspendido %}
+      <span class="etiqueta etiqueta-coral">Cuenta suspendida por reputación</span>
+      {% else %}
+      <span class="etiqueta etiqueta-turquesa"><i class="bi bi-patch-check-fill"></i> Verificado y activo</span>
+      {% endif %}
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3"><div class="tarjeta"><span class="small text-secondary">Reputación</span><h2 class="h4 mb-0 mt-1">{{ pro.rating_promedio }} ★</h2></div></div>
+      <div class="col-6 col-md-3"><div class="tarjeta"><span class="small text-secondary">Reseñas reales</span><h2 class="h4 mb-0 mt-1">{{ pro.total_resenas }}</h2></div></div>
+      <div class="col-6 col-md-3"><div class="tarjeta"><span class="small text-secondary">Retenido Escrow</span><h2 class="h4 mb-0 mt-1" style="color:var(--somos-ambar)">{{ retenido|clp }}</h2></div></div>
+      <div class="col-6 col-md-3"><div class="tarjeta"><span class="small text-secondary">Liquidado neto</span><h2 class="h4 mb-0 mt-1" style="color:var(--somos-turquesa)">{{ liquidado|clp }}</h2></div></div>
+    </div>
+
+    <div class="tarjeta mb-4" id="reservas-pro">
+      <h2 class="h4 mb-3">Mis reservas y liberación de Escrow</h2>
+      <div class="table-responsive">
+        <table class="table align-middle small mb-0">
+          <thead><tr><th>ID</th><th>Servicio y fecha</th><th>Cliente</th><th>Tarifa / Neto</th><th>Estado</th><th>Acción</th></tr></thead>
+          <tbody>
+            {% for b in bookings %}
+            <tr>
+              <td><strong>{{ b.codigo_tx }}</strong></td>
+              <td><strong>{{ b.servicio.nombre }}</strong><br><span class="text-secondary">{{ b.dia_etiqueta }} {{ b.hora_etiqueta }} hrs</span></td>
+              <td>{{ b.nombre_cliente }}<br><span class="text-secondary">{{ b.documento_tributario }}</span></td>
+              <td>{{ b.precio_servicio|clp }}<br><strong style="color:var(--somos-turquesa)">Neto: {{ b.neto_profesional|clp }}</strong></td>
+              <td><span class="etiqueta">{{ b.get_estado_display }}</span></td>
+              <td>
+                {% if b.estado == 'pagada' %}
+                <form method="post" action="{% url 'vendor_dashboard' %}" class="m-0">
+                  {% csrf_token %}
+                  <input type="hidden" name="accion" value="marcar_finalizado">
+                  <input type="hidden" name="booking_id" value="{{ b.id }}">
+                  <button type="submit" class="btn btn-turquesa btn-sm">Marcar Finalizado</button>
+                </form>
+                {% else %}
+                <span class="text-secondary">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-secondary py-4">Aún no recibes reservas pagadas.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tarjeta mb-4" id="catalogo-pro">
+      <h2 class="h4 mb-3">Mi catálogo de servicios</h2>
+      <div class="mb-3">
+        {% for item in servicios_con_neto %}
+        <div class="d-flex justify-content-between align-items-center border-bottom py-2 small">
+          <div><strong>{{ item.service.nombre }}</strong> · <span class="text-secondary">{{ item.service.duracion_min }} min · {{ item.service.modalidad }}</span></div>
+          <div class="text-end"><strong>{{ item.service.precio|clp }}</strong> <span style="color:var(--somos-turquesa)">(Neto: {{ item.desglose.neto_profesional|clp }})</span></div>
+        </div>
+        {% endfor %}
+      </div>
+      <form method="post" action="{% url 'vendor_dashboard' %}" class="p-3 rounded-3 bg-light border">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="agregar_servicio">
+        <h3 class="h6 mb-2">Publicar nuevo servicio</h3>
+        <div class="row g-2">
+          <div class="col-md-5"><input name="nombre" class="form-control form-control-sm" placeholder="Nombre del servicio" required></div>
+          <div class="col-md-2"><input name="precio" type="number" min="1000" class="form-control form-control-sm" placeholder="Precio CLP" required></div>
+          <div class="col-md-2"><input name="duracion_min" type="number" value="60" min="15" class="form-control form-control-sm" placeholder="Min"></div>
+          <div class="col-md-3">
+            <select name="modalidad" class="form-select form-select-sm">
+              <option value="Presencial">Presencial</option>
+              <option value="En línea">En línea</option>
+              <option value="Domicilio">Domicilio</option>
+              <option value="Presencial, En línea">Presencial y En línea</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-somos btn-sm mt-2">Agregar al catálogo</button>
+      </form>
+    </div>
+
+    <div class="tarjeta" id="agenda-pro">
+      <h2 class="h4 mb-3">Disponibilidad horaria</h2>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        {% for s in slots %}
+        <span class="etiqueta {% if s.ocupado %}etiqueta-coral{% else %}etiqueta-turquesa{% endif %}">
+          {{ s.dia_etiqueta }} · {{ s.hora_etiqueta }} {% if s.ocupado %}(Reservado){% else %}(Libre){% endif %}
+        </span>
+        {% endfor %}
+      </div>
+      <form method="post" action="{% url 'vendor_dashboard' %}" class="row g-2 align-items-center">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="agregar_horario">
+        <div class="col-md-4"><input name="dia_etiqueta" class="form-control form-control-sm" placeholder="Día (ej: Jue 26)" required></div>
+        <div class="col-md-4"><input name="hora_etiqueta" class="form-control form-control-sm" placeholder="Hora (ej: 11:30)" required></div>
+        <div class="col-md-4"><button type="submit" class="btn btn-somos-borde btn-sm w-100">Agregar bloque libre</button></div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

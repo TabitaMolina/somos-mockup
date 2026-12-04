@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}Arquitectura PSP, Split Payment y Escrow – Somos Multiespacio Curicó{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <span class="etiqueta etiqueta-turquesa mb-2"><i class="bi bi-diagram-3"></i> Arquitectura Técnica y Financiera · Postulación CORFO</span>
+  <h1 class="mb-1">Flujo de datos, Split Payment y Escrow</h1>
+  <p class="text-secondary mb-0">
+    Modelo operativo: <em>“pago gestionado por un PSP, con liberación condicionada a la confirmación del servicio, sujeto a validación técnica y comercial del proveedor”</em>.
+  </p>
+</div>
+
+<section class="tarjeta mb-4">
+  <h2 class="h4 mb-3"><i class="bi bi-calculator me-1"></i> Simulador interactivo de monetización bilateral</h2>
+  <div class="row g-3 align-items-center">
+    <div class="col-md-4">
+      <label class="form-label small fw-bold" for="sim-tarifa">Tarifa del servicio (CLP)</label>
+      <input id="sim-tarifa" type="number" class="form-control" value="100000" step="5000" min="5000">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-bold" for="sim-fee">Service Fee (%)</label>
+      <input id="sim-fee" type="number" class="form-control" value="{{ somos_config.service_fee_pct|floatformat:0 }}">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-bold" for="sim-take">Take Rate (%)</label>
+      <input id="sim-take" type="number" class="form-control" value="{{ somos_config.take_rate_pct|floatformat:0 }}">
+    </div>
+    <div class="col-md-4">
+      <div class="escrow-box small">
+        <div class="d-flex justify-content-between"><span>Cliente paga (Tarifa + Fee):</span><strong id="out-cliente">$105.000</strong></div>
+        <div class="d-flex justify-content-between" style="color:var(--somos-turquesa-dark)"><span>Profesional recibe (Tarifa - Take):</span><strong id="out-pro">$90.000</strong></div>
+        <div class="d-flex justify-content-between" style="color:var(--somos-morado)"><span>Somos retiene (Fee + Take):</span><strong id="out-somos">$15.000</strong></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tarjeta mb-4">
+  <h2 class="h4 mb-3">1. Flujo principal del dinero y los datos (4 carriles)</h2>
+  <div class="carril-grid">
+    <div class="carril-col">
+      <div class="carril-header">1. Cliente (Buyer)</div>
+      <div class="nodo-flujo info"><strong>Paso 1:</strong> Elige servicio y horario en carrito y acepta T&amp;C de Intermediario Puro.</div>
+      <div class="nodo-flujo info"><strong>Paso 3:</strong> Valida RUT/RUN (Empresa, Institución o Persona) y autoriza cobro.</div>
+      <div class="nodo-flujo info"><strong>Paso 13:</strong> Califica 1–5★ solo tras liquidación (amarrado a ID de transacción).</div>
+    </div>
+    <div class="carril-col">
+      <div class="carril-header">2. Plataforma Somos (Django)</div>
+      <div class="nodo-flujo info"><strong>Paso 2:</strong> Bloquea <code>TimeSlot</code> atómicamente, calcula desglose y crea reserva.</div>
+      <div class="nodo-flujo info"><strong>Paso 5:</strong> Recibe confirmación del PSP, pasa a <code>Pagada</code> y registra auditoría.</div>
+      <div class="nodo-flujo supuesto"><strong>Paso 8:</strong> Espera plazo de reclamo ({{ somos_config.claim_window_days }} días) tras <code>Finalizada</code>.</div>
+      <div class="nodo-flujo dinero"><strong>Paso 9:</strong> Sin reclamos, ordena liberación y contabiliza Service Fee + Take Rate.</div>
+    </div>
+    <div class="carril-col">
+      <div class="carril-header">3. Proveedor de Pagos (PSP)</div>
+      <div class="nodo-flujo dinero"><strong>Paso 4:</strong> Procesa cobro total y <strong>retiene el dinero en garantía (Escrow)</strong>.</div>
+      <div class="nodo-flujo dinero"><strong>Paso 10:</strong> Ejecuta <strong>Split Payment</strong> automático entre cuenta profesional y Somos.</div>
+      <div class="nodo-flujo info"><strong>En reclamo:</strong> Mantiene fondos congelados hasta decisión de Admin (reembolso 100% o liberación).</div>
+    </div>
+    <div class="carril-col">
+      <div class="carril-header">4. Profesional (Vendor)</div>
+      <div class="nodo-flujo info"><strong>Paso 6:</strong> Presta el servicio (presencial, domicilio u online).</div>
+      <div class="nodo-flujo supuesto"><strong>Paso 7:</strong> Marca el servicio como <code>Finalizado</code> en su portal.</div>
+      <div class="nodo-flujo dinero"><strong>Paso 11:</strong> Recibe liquidación neta tras descuento del Take Rate.</div>
+    </div>
+  </div>
+</section>
+
+<div class="row g-4">
+  <section class="col-lg-6">
+    <div class="tarjeta h-100">
+      <h2 class="h4 mb-3">2. Máquina de 8 estados implementada en Django</h2>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item"><strong>1. Pendiente de pago:</strong> Carrito validado con horario bloqueado.</li>
+        <li class="list-group-item"><strong>2. Cancelada:</strong> Pago rechazado por PSP o expirado.</li>
+        <li class="list-group-item"><strong>3. Pagada (Escrow):</strong> PSP aprueba y retiene fondos.</li>
+        <li class="list-group-item"><strong>4. Finalizada:</strong> Profesional confirma ejecución; corre plazo de reclamo.</li>
+        <li class="list-group-item"><strong>5. En reclamo:</strong> Cliente reporta incumplimiento; fondos congelados.</li>
+        <li class="list-group-item"><strong>6. Reembolsada:</strong> Admin resuelve a favor del cliente (devolución 100%).</li>
+        <li class="list-group-item"><strong>7. Liquidada:</strong> PSP ejecuta Split Payment y habilita calificación.</li>
+        <li class="list-group-item"><strong>8. Calificada:</strong> Evaluación real actualiza ranking y alertas (&lt; {{ somos_config.min_rating }}★).</li>
+      </ul>
+    </div>
+  </section>
+  <section class="col-lg-6">
+    <div class="tarjeta h-100">
+      <h2 class="h4 mb-3">3. Proveedores PSP evaluados para Chile</h2>
+      <div class="table-responsive">
+        <table class="table table-sm small align-middle mb-2">
+          <thead><tr><th>PSP</th><th>Split Payment</th><th>Escrow / Retención</th><th>Validación requerida</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Mercado Pago Marketplace</strong></td><td><span class="badge bg-success">Nativo</span></td><td>Retención configurable por API</td><td>OAuth de profesionales + aprobación comercial.</td></tr>
+            <tr><td><strong>Stripe Connect</strong></td><td><span class="badge bg-success">Nativo</span></td><td>Separate Charges &amp; Transfers</td><td>Evaluación de entidad comercial en Chile.</td></tr>
+            <tr><td><strong>Transbank / Flow</strong></td><td><span class="badge bg-warning text-dark">Parcial</span></td><td>Sub-comercios / tesorería</td><td>Revisión tributaria de mandato de recaudación.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small text-secondary mb-0">
+        <strong>Resguardo legal CORFO:</strong> Toda la arquitectura separa al intermediario de la prestación directa del servicio e implementa trazabilidad completa (<code>AuditLog</code>).
+      </p>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var t = document.getElementById('sim-tarifa');
+  var f = document.getElementById('sim-fee');
+  var k = document.getElementById('sim-take');
+  function fmt(n) { return '$' + Math.round(n).toLocaleString('es-CL'); }
+  function calc() {
+    var tv = parseFloat(t.value) || 0;
+    var fv = Math.round(tv * ((parseFloat(f.value) || 0) / 100));
+    var kv = Math.round(tv * ((parseFloat(k.value) || 0) / 100));
+    document.getElementById('out-cliente').textContent = fmt(tv + fv);
+    document.getElementById('out-pro').textContent = fmt(tv - kv);
+    document.getElementById('out-somos').textContent = fmt(fv + kv);
+  }
+  [t, f, k].forEach(function (el) { el.addEventListener('input', calc); });
+  calc();
+})();
+</script>
+{% endblock %}
