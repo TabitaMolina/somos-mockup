@@ -17,9 +17,9 @@ services:
       - key: DEBUG
         value: "False"
       - key: ALLOWED_HOSTS
-        value: ".onrender.com,somosmultiespacio.cl,www.somosmultiespacio.cl"
+        value: ".onrender.com,.up.railway.app,somosmultiespacio.cl,www.somosmultiespacio.cl"
       - key: CSRF_TRUSTED_ORIGINS
-        value: "https://somosmultiespacio.cl,https://www.somosmultiespacio.cl"
+        value: "https://*.onrender.com,https://*.up.railway.app,https://somosmultiespacio.cl,https://www.somosmultiespacio.cl"
       - key: DATABASE_URL
         fromDatabase:
           name: somos-curico-db

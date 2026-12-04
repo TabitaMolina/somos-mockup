@@ -4,6 +4,7 @@ Compatible con despliegue en dominio propio (Render, Railway, VPS + Gunicorn + P
 """
 import os
 from pathlib import Path
+import django
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -24,9 +25,23 @@ DEBUG = os.environ.get('DEBUG', 'True').lower() in ('1', 'true', 'yes')
 raw_hosts = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1,.onrender.com,.up.railway.app')
 ALLOWED_HOSTS = [h.strip() for h in raw_hosts.split(',') if h.strip()]
 
-raw_origins = os.environ.get('CSRF_TRUSTED_ORIGINS', '')
-if raw_origins:
+for auto_host in (os.environ.get('RENDER_EXTERNAL_HOSTNAME', ''), os.environ.get('RAILWAY_PUBLIC_DOMAIN', '')):
+    if auto_host and auto_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(auto_host)
+
+raw_origins = os.environ.get('CSRF_TRUSTED_ORIGINS', 'https://*.onrender.com,https://*.up.railway.app')
+if django.VERSION >= (4, 0):
     CSRF_TRUSTED_ORIGINS = [o.strip() for o in raw_origins.split(',') if o.strip()]
+    for auto_host in (os.environ.get('RENDER_EXTERNAL_HOSTNAME', ''), os.environ.get('RAILWAY_PUBLIC_DOMAIN', '')):
+        origin = f'https://{auto_host}'
+        if auto_host and origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(origin)
+else:
+    CSRF_TRUSTED_ORIGINS = [
+        o.strip().replace('https://', '').replace('http://', '')
+        for o in raw_origins.split(',')
+        if o.strip()
+    ]
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -52,7 +67,7 @@ MIDDLEWARE = [
 try:
     import whitenoise  # noqa: F401
     MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
-    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+    STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
 except ImportError:
     pass
 
