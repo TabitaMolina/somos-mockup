@@ -420,34 +420,6 @@ a { color: var(--somos-morado); }
   object-fit: cover;
   display: block;
 }
-.studio-banner-thumb {
-  height: 136px;
-  border-radius: 1rem;
-  overflow: hidden;
-  margin-bottom: 1.15rem;
-  border: 1px solid var(--border);
-  background:
-    radial-gradient(240px circle at 10% 15%, rgba(108, 44, 88, 0.12), transparent 60%),
-    radial-gradient(240px circle at 90% 85%, rgba(0, 148, 148, 0.14), transparent 60%),
-    radial-gradient(200px circle at 80% 15%, rgba(248, 156, 44, 0.14), transparent 55%),
-    #FFFFFF;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
-}
-.studio-banner-thumb img.brand-emblem {
-  height: 62px;
-  width: auto;
-  object-fit: contain;
-}
-.studio-banner-thumb img.store-photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
 
 .avatar {
   width: 50px;
