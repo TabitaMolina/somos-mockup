@@ -118,7 +118,7 @@ class Command(BaseCommand):
                 'esp': 'Atención domiciliaria',
                 'region': 'Maule',
                 'color': '#009494',
-                'imagen': 'img/srv_masoterapia.jpg',
+                'imagen': 'img/srv_enfermeria_domiciliaria.jpg',
                 'bio': 'Enfermera universitaria con enfoque comunitario. Atención a domicilio y operativos preventivos en sedes de juntas de vecinos.',
                 'cred': 'Título Enfermería Universitaria (SIS), RCP Vigente, Inicio SII',
                 'servicios': [
@@ -242,7 +242,7 @@ class Command(BaseCommand):
                     'estado_validacion': 'aprobado',
                 },
             )
-            if not pro_created and not pro.imagen:
+            if not pro_created and pro.imagen != item['imagen']:
                 pro.imagen = item['imagen']
                 pro.save(update_fields=['imagen'])
             if pro_created:
