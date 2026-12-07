@@ -1,16 +1,10 @@
-databases:
-  - name: somos-curico-db
-    databaseName: somos_curico
-    user: somos_user
-    plan: free
-
 services:
   - type: web
     name: somos-multiespacio-curico
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
-    startCommand: python manage.py migrate --noinput && python manage.py seed_somos && gunicorn somos_core.wsgi:application --bind 0.0.0.0:$PORT --workers 2
+    startCommand: python manage.py migrate --noinput && python manage.py seed_somos && gunicorn somos_core.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4
     envVars:
       - key: SECRET_KEY
         generateValue: true
@@ -20,7 +14,3 @@ services:
         value: ".onrender.com,.up.railway.app,somosmultiespacio.cl,www.somosmultiespacio.cl"
       - key: CSRF_TRUSTED_ORIGINS
         value: "https://*.onrender.com,https://*.up.railway.app,https://somosmultiespacio.cl,https://www.somosmultiespacio.cl"
-      - key: DATABASE_URL
-        fromDatabase:
-          name: somos-curico-db
-          property: connectionString
