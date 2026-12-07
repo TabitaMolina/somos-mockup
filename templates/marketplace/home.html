@@ -33,47 +33,57 @@
     </div>
   </div>
 
-  <!-- Mosaico Bento de 4 bloques con los 4 colores exactos del isotipo -->
-  <div class="bento-mosaic">
-    <a href="#catalogo" class="bento-tile bento-morado">
-      <div class="bento-icon-circle" style="background:rgba(255,255,255,0.16); color:#fff;">
-        <i class="bi bi-patch-check-fill"></i>
-      </div>
-      <div>
-        <h2>Red Verificada</h2>
-        <p class="small mb-0 opacity-75">Especialistas con títulos y registro SIS aprobados.</p>
-      </div>
-    </a>
+  <!-- Columna derecha: Fotografía insignia + 4 accesos Bento de marca -->
+  <div class="hero-visual-stack">
+    <div class="hero-photo-card">
+      <img src="{% static 'img/hero_somos_bienestar.jpg' %}" alt="Comunidad y especialistas de Somos Multiespacio Curicó">
+      <span class="hero-photo-caption">
+        <i class="bi bi-heart-pulse-fill" style="color:var(--somos-coral)"></i>
+        Somos Multiespacio · Curicó y todo Chile
+      </span>
+    </div>
 
-    <a href="{% url 'flow_architecture' %}" class="bento-tile bento-turquesa">
-      <div class="bento-icon-circle" style="background:rgba(0,148,148,0.14); color:var(--somos-turquesa-dark);">
-        <i class="bi bi-shield-check"></i>
-      </div>
-      <div>
-        <h2>Pago Protegido</h2>
-        <p class="small mb-0">Tu dinero se libera solo cuando el servicio se realiza.</p>
-      </div>
-    </a>
+    <div class="bento-mosaic">
+      <a href="#catalogo" class="bento-tile bento-morado">
+        <div class="bento-icon-circle" style="background:rgba(255,255,255,0.18); color:#fff;">
+          <i class="bi bi-patch-check-fill"></i>
+        </div>
+        <div>
+          <h2>Red Verificada</h2>
+          <p class="mb-0 opacity-75">Títulos y SIS aprobados</p>
+        </div>
+      </a>
 
-    <a href="{% url 'products' %}" class="bento-tile bento-ambar">
-      <div class="bento-icon-circle" style="background:rgba(248,156,44,0.2); color:#8A4F05;">
-        <i class="bi bi-bag-heart-fill"></i>
-      </div>
-      <div>
-        <h2>Tienda Somos</h2>
-        <p class="small mb-0">Kits corporativos y regulación sensorial en stock.</p>
-      </div>
-    </a>
+      <a href="{% url 'flow_architecture' %}" class="bento-tile bento-turquesa">
+        <div class="bento-icon-circle" style="background:rgba(0,148,148,0.14); color:var(--somos-turquesa-dark);">
+          <i class="bi bi-shield-check"></i>
+        </div>
+        <div>
+          <h2>Pago Protegido</h2>
+          <p class="mb-0">Garantía al finalizar</p>
+        </div>
+      </a>
 
-    <a href="#ubicacion" class="bento-tile bento-coral">
-      <div class="bento-icon-circle" style="background:rgba(240,56,80,0.15); color:#A61B2E;">
-        <i class="bi bi-geo-alt-fill"></i>
-      </div>
-      <div>
-        <h2>Curicó Presencial</h2>
-        <p class="small mb-0">Ver mapa, horarios y retiro gratuito en tienda.</p>
-      </div>
-    </a>
+      <a href="{% url 'products' %}" class="bento-tile bento-ambar">
+        <div class="bento-icon-circle" style="background:rgba(248,156,44,0.2); color:#8A4F05;">
+          <i class="bi bi-bag-heart-fill"></i>
+        </div>
+        <div>
+          <h2>Tienda Somos</h2>
+          <p class="mb-0">Kits y bienestar</p>
+        </div>
+      </a>
+
+      <a href="#ubicacion" class="bento-tile bento-coral">
+        <div class="bento-icon-circle" style="background:rgba(240,56,80,0.15); color:#A61B2E;">
+          <i class="bi bi-geo-alt-fill"></i>
+        </div>
+        <div>
+          <h2>Curicó Presencial</h2>
+          <p class="mb-0">Mapa y retiro gratis</p>
+        </div>
+      </a>
+    </div>
   </div>
 </section>
 

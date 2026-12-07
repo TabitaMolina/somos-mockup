@@ -179,38 +179,76 @@ a { color: var(--somos-morado); }
   position: relative;
 }
 
+.hero-visual-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.hero-photo-card {
+  position: relative;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-soft);
+  flex: 1;
+  min-height: 235px;
+  background: var(--somos-morado-soft);
+}
+.hero-photo-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.hero-photo-caption {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.36rem 0.85rem;
+  border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(27, 19, 29, 0.12);
+}
+
 .bento-mosaic {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 .bento-tile {
-  border-radius: 1.3rem;
-  padding: 1.3rem;
+  border-radius: 1.05rem;
+  padding: 0.95rem 1.05rem;
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
   text-decoration: none;
   border: 1px solid transparent;
 }
-.bento-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
+.bento-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
 
 .bento-morado { background: var(--somos-morado); color: #FFFFFF; }
 .bento-turquesa { background: var(--somos-turquesa-soft); color: var(--somos-turquesa-dark); border-color: rgba(0,148,148,0.18); }
 .bento-ambar { background: var(--somos-ambar-soft); color: #8A4F05; border-color: rgba(248,156,44,0.25); }
 .bento-coral { background: var(--somos-coral-soft); color: #A61B2E; border-color: rgba(240,56,80,0.2); }
 
-.bento-tile h2, .bento-tile h3 { color: inherit; font-size: 1.05rem; margin-bottom: 0.25rem; }
+.bento-tile h2, .bento-tile h3 { color: inherit; font-size: 0.92rem; margin-bottom: 0.08rem; line-height: 1.15; }
+.bento-tile p { font-size: 0.74rem; line-height: 1.25; }
 .bento-icon-circle {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
-  font-size: 1.15rem;
-  margin-bottom: 0.85rem;
+  font-size: 1rem;
+  flex: none;
 }
 
 /* Buscador táctil estilo comando */
