@@ -78,7 +78,7 @@ class PlatformConfigForm(forms.ModelForm):
 class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
-        fields = ['nombre', 'categoria', 'precio', 'stock', 'descripcion', 'retiro_tienda', 'envio_chile']
+        fields = ['nombre', 'categoria', 'precio', 'stock', 'descripcion', 'imagen', 'retiro_tienda', 'envio_chile']
         widgets = {
             'descripcion': forms.Textarea(attrs={'rows': 2}),
         }

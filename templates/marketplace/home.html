@@ -14,17 +14,17 @@
       Agenda especialistas con credenciales validadas y pago 100% protegido, o compra productos de bienestar y regulación sensorial con retiro en Curicó.
     </p>
 
-    <form method="get" action="{% url 'home' %}#catalogo" class="search-command d-flex flex-wrap gap-2 align-items-center mb-3">
-      <div class="flex-grow-1">
-        <input name="q" value="{{ q }}" class="form-control border-0 shadow-none bg-transparent" placeholder="Ej: Pausa activa, Psicología, Masoterapia...">
+    <form method="get" action="{% url 'home' %}#catalogo" class="search-command d-flex flex-wrap flex-sm-nowrap gap-2 align-items-center mb-3">
+      <div class="flex-grow-1 min-w-0">
+        <input name="q" value="{{ q }}" class="form-control border-0 shadow-none bg-transparent" placeholder="Pausa activa, Psicología, Masoterapia...">
       </div>
-      <select name="region" class="form-select border-0 bg-white rounded-3 w-auto small fw-semibold">
+      <select name="region" class="form-select border-0 bg-white rounded-3 w-auto small fw-semibold flex-shrink-0" style="min-width:128px;">
         <option value="Todas">Todo Chile</option>
         {% for r in regiones %}
         <option value="{{ r }}" {% if region == r %}selected{% endif %}>{{ r }}</option>
         {% endfor %}
       </select>
-      <button class="btn btn-somos px-4" type="submit"><i class="bi bi-search me-1"></i> Buscar</button>
+      <button class="btn btn-somos px-3 flex-shrink-0" type="submit"><i class="bi bi-search me-1"></i> Buscar</button>
     </form>
 
     <div class="d-flex flex-wrap gap-3 small text-secondary">
@@ -120,9 +120,20 @@
     {% for p in pros %}
     <div class="col-md-6 col-lg-4">
       <article class="tarjeta tarjeta-pro h-100 d-flex flex-column gap-3">
+        {% if p.imagen %}
+        <div class="pro-cover">
+          <img src="{{ p.imagen|media_src }}" alt="{{ p.especialidad }} — {{ p.nombre_completo }}" loading="lazy">
+          {% if p.rating_promedio < somos_config.min_rating %}
+          <span class="pro-cover-badge" style="color:#B91C32;">En revisión</span>
+          {% else %}
+          <span class="pro-cover-badge"><i class="bi bi-patch-check-fill me-1"></i>Verificado</span>
+          {% endif %}
+        </div>
+        {% else %}
         <div class="pro-top-bar" style="background:{{ p.color_avatar }}"></div>
+        {% endif %}
 
-        <div class="d-flex justify-content-between align-items-start gap-2 pt-1">
+        <div class="d-flex justify-content-between align-items-start gap-2">
           <div class="d-flex align-items-center gap-3 min-w-0">
             <div class="avatar" style="background:{{ p.color_avatar }}">{{ p.iniciales }}</div>
             <div class="min-w-0">
@@ -130,11 +141,6 @@
               <span class="small text-secondary d-block text-truncate">{{ p.especialidad }}</span>
             </div>
           </div>
-          {% if p.rating_promedio < somos_config.min_rating %}
-          <span class="etiqueta etiqueta-coral flex-shrink-0">Revisión</span>
-          {% else %}
-          <span class="etiqueta etiqueta-turquesa flex-shrink-0"><i class="bi bi-patch-check-fill"></i></span>
-          {% endif %}
         </div>
 
         <p class="small text-secondary mb-0">{{ p.bio|truncatechars:95 }}</p>
@@ -222,7 +228,11 @@
     <div class="col-sm-6 col-lg-3">
       <article class="tarjeta tarjeta-pro h-100 d-flex flex-column gap-3">
         <div class="product-visual" style="background: color-mix(in srgb, {{ prod.color_acento }} 11%, white); color: {{ prod.color_acento }};">
+          {% if prod.imagen %}
+          <img src="{{ prod.imagen|media_src }}" alt="{{ prod.nombre }}" loading="lazy">
+          {% else %}
           <i class="bi {{ prod.icono }}"></i>
+          {% endif %}
         </div>
         <div>
           <span class="etiqueta etiqueta-neutra mb-2">{{ prod.categoria }}</span>
@@ -275,7 +285,10 @@
   <div class="map-bento">
     <div class="row g-0 align-items-stretch">
       <div class="col-lg-5 p-4 p-lg-5 d-flex flex-column justify-content-center">
-        <span class="etiqueta etiqueta-coral align-self-start mb-3"><i class="bi bi-geo-alt-fill"></i> Visítanos en Curicó</span>
+        <div class="studio-banner-thumb">
+          <img src="{% static 'img/srv_espacio_inclusivo.jpg' %}" alt="Espacio inclusivo Somos Multiespacio Curicó" loading="lazy">
+        </div>
+        <span class="etiqueta etiqueta-coral align-self-start mb-2"><i class="bi bi-geo-alt-fill"></i> Visítanos en Curicó</span>
         <h2 class="h3 mb-2">Somos Multiespacio Curicó</h2>
         <p class="text-secondary small mb-4">
           Espacio inclusivo y acogedor para atenciones presenciales, retiro de productos de nuestra tienda y coordinación con organizaciones locales.

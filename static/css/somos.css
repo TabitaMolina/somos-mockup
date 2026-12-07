@@ -330,11 +330,70 @@ a { color: var(--somos-morado); }
 }
 
 .product-visual {
-  height: 132px;
+  height: 175px;
   border-radius: 0.9rem;
   display: grid;
   place-items: center;
   font-size: 2.35rem;
+  overflow: hidden;
+  position: relative;
+}
+.product-visual img, .pro-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+.tarjeta-pro:hover .product-visual img,
+.tarjeta-pro:hover .pro-cover img {
+  transform: scale(1.04);
+}
+.pro-cover {
+  height: 162px;
+  margin: -1.4rem -1.4rem 0.2rem -1.4rem;
+  overflow: hidden;
+  position: relative;
+  background: var(--somos-morado-soft);
+}
+.pro-cover-badge {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--somos-turquesa-dark);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+.pro-detail-banner {
+  height: 220px;
+  border-radius: 1.15rem;
+  overflow: hidden;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--border);
+}
+.pro-detail-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.studio-banner-thumb {
+  height: 150px;
+  border-radius: 0.9rem;
+  overflow: hidden;
+  margin-bottom: 1.1rem;
+  border: 1px solid var(--border);
+}
+.studio-banner-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .avatar {

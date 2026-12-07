@@ -76,6 +76,7 @@ class Command(BaseCommand):
                 'esp': 'Pausa activa',
                 'region': 'Maule',
                 'color': '#009494',
+                'imagen': 'img/srv_pausa_activa.jpg',
                 'bio': 'Kinesióloga especialista en bienestar corporativo, pausas activas y manejo del estrés laboral para empresas, municipios y juntas de vecinos.',
                 'cred': 'Título Kinesiología (SIS), Certificada Pausas Activas Corporativas, Inicio SII',
                 'servicios': [
@@ -96,6 +97,7 @@ class Command(BaseCommand):
                 'esp': 'Belleza inclusiva',
                 'region': 'Maule',
                 'color': '#6C2C58',
+                'imagen': 'img/srv_espacio_inclusivo.jpg',
                 'bio': 'Atención con ritmo propio, sin apuro y en un espacio sensorial tranquilo. Se explica cada paso antes de empezar; ideal para niños y personas neurodivergentes.',
                 'cred': 'Certificación Estética Inclusiva, Capacitación Neurodivergencia, Inicio SII',
                 'servicios': [
@@ -116,6 +118,7 @@ class Command(BaseCommand):
                 'esp': 'Atención domiciliaria',
                 'region': 'Maule',
                 'color': '#009494',
+                'imagen': 'img/srv_masoterapia.jpg',
                 'bio': 'Enfermera universitaria con enfoque comunitario. Atención a domicilio y operativos preventivos en sedes de juntas de vecinos.',
                 'cred': 'Título Enfermería Universitaria (SIS), RCP Vigente, Inicio SII',
                 'servicios': [
@@ -135,6 +138,7 @@ class Command(BaseCommand):
                 'esp': 'Masoterapia',
                 'region': 'Biobío',
                 'color': '#F03850',
+                'imagen': 'img/srv_masoterapia.jpg',
                 'bio': 'Alivio de tensiones musculares y bienestar físico corporativo mediante masoterapia descontracturante en silla ergonómica.',
                 'cred': 'Técnico en Masoterapia, Diplomado Ergonomía Laboral',
                 'servicios': [
@@ -154,6 +158,7 @@ class Command(BaseCommand):
                 'esp': 'Fonoaudiología',
                 'region': 'Biobío',
                 'color': '#F89C2C',
+                'imagen': 'img/srv_psicologia_online.jpg',
                 'bio': 'Evaluación y terapia del lenguaje infantil/adulto y talleres de cuidado vocal para equipos docentes y fundaciones.',
                 'cred': 'Título Fonoaudiología (SIS), Diplomado Voz Ocupacional',
                 'servicios': [
@@ -173,6 +178,7 @@ class Command(BaseCommand):
                 'esp': 'Psicología online',
                 'region': 'Metropolitana',
                 'color': '#6C2C58',
+                'imagen': 'img/srv_psicologia_online.jpg',
                 'bio': 'Psicóloga clínica y organizacional especializada en prevención de burnout y acompañamiento integral por teleconsulta.',
                 'cred': 'Título Psicología (SIS), Postítulo Salud Mental Laboral',
                 'servicios': [
@@ -192,6 +198,7 @@ class Command(BaseCommand):
                 'esp': 'Masoterapia',
                 'region': 'Maule',
                 'color': '#6C2C58',
+                'imagen': 'img/srv_masoterapia.jpg',
                 'bio': 'Masajes deportivos y relajantes en consulta particular.',
                 'cred': 'Certificado Masoterapia',
                 'servicios': [
@@ -231,9 +238,13 @@ class Command(BaseCommand):
                     'bio': item['bio'],
                     'credenciales': item['cred'],
                     'color_avatar': item['color'],
+                    'imagen': item['imagen'],
                     'estado_validacion': 'aprobado',
                 },
             )
+            if not pro_created and not pro.imagen:
+                pro.imagen = item['imagen']
+                pro.save(update_fields=['imagen'])
             if pro_created:
                 for nombre, precio, dur, mod in item['servicios']:
                     Service.objects.create(profesional=pro, nombre=nombre, precio=precio, duracion_min=dur, modalidad=mod)
@@ -279,6 +290,7 @@ class Command(BaseCommand):
                 19900,
                 25,
                 'bi-activity',
+                'img/prod_kit_pausa.jpg',
                 '#009494',
                 pro_andrea,
                 True,
@@ -290,6 +302,7 @@ class Command(BaseCommand):
                 24900,
                 14,
                 'bi-headphones',
+                'img/prod_audifonos.jpg',
                 '#6C2C58',
                 pro_camila,
                 True,
@@ -301,6 +314,7 @@ class Command(BaseCommand):
                 12500,
                 30,
                 'bi-droplet-half',
+                'img/prod_lavanda.jpg',
                 '#F89C2C',
                 pro_daniela,
                 True,
@@ -312,6 +326,7 @@ class Command(BaseCommand):
                 15900,
                 18,
                 'bi-stars',
+                'img/prod_tactil.jpg',
                 '#F03850',
                 pro_camila,
                 True,
@@ -323,6 +338,7 @@ class Command(BaseCommand):
                 18500,
                 12,
                 'bi-calendar2-heart',
+                'img/prod_agenda.jpg',
                 '#009494',
                 None,
                 False,
@@ -334,13 +350,14 @@ class Command(BaseCommand):
                 89000,
                 8,
                 'bi-box2-heart',
+                'img/prod_box_corporativo.jpg',
                 '#6C2C58',
                 pro_andrea,
                 False,
             ),
         ]
-        for nom, cat, desc, precio, stock, ico, col, pro_owner, dest in productos_data:
-            Product.objects.get_or_create(
+        for nom, cat, desc, precio, stock, ico, img, col, pro_owner, dest in productos_data:
+            prod, created = Product.objects.get_or_create(
                 nombre=nom,
                 defaults={
                     'categoria': cat,
@@ -348,10 +365,14 @@ class Command(BaseCommand):
                     'precio': precio,
                     'stock': stock,
                     'icono': ico,
+                    'imagen': img,
                     'color_acento': col,
                     'profesional': pro_owner,
                     'destacado': dest,
                 },
             )
+            if not created and not prod.imagen:
+                prod.imagen = img
+                prod.save(update_fields=['imagen'])
 
         self.stdout.write(self.style.SUCCESS('Base de datos Somos Multiespacio Curicó inicializada correctamente.'))

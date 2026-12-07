@@ -42,7 +42,11 @@
     <article class="tarjeta tarjeta-pro h-100 d-flex flex-column gap-3">
       <div class="pro-top-bar" style="background:{{ prod.color_acento }}"></div>
       <div class="product-visual mt-1" style="background: color-mix(in srgb, {{ prod.color_acento }} 11%, white); color: {{ prod.color_acento }};">
+        {% if prod.imagen %}
+        <img src="{{ prod.imagen|media_src }}" alt="{{ prod.nombre }}" loading="lazy">
+        {% else %}
         <i class="bi {{ prod.icono }}"></i>
+        {% endif %}
       </div>
       <div>
         <div class="d-flex justify-content-between align-items-center mb-2">

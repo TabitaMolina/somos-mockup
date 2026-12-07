@@ -7,6 +7,11 @@
 
 <div class="row g-4">
   <section class="col-lg-7">
+    {% if pro.imagen %}
+    <div class="pro-detail-banner">
+      <img src="{{ pro.imagen|media_src }}" alt="{{ pro.especialidad }} — {{ pro.nombre_completo }}">
+    </div>
+    {% endif %}
     <div class="tarjeta mb-4">
       <div class="d-flex flex-wrap gap-3 align-items-center">
         <div class="avatar avatar-lg" style="background:{{ pro.color_avatar }}">{{ pro.iniciales }}</div>

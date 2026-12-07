@@ -1,4 +1,5 @@
 from django import template
+from django.templatetags.static import static
 
 register = template.Library()
 
@@ -19,3 +20,13 @@ def stars(value):
     except (TypeError, ValueError):
         n = 5
     return '★' * n + '☆' * (5 - n)
+
+
+@register.filter
+def media_src(value):
+    if not value:
+        return ''
+    if value.startswith('http://') or value.startswith('https://') or value.startswith('/'):
+        return value
+    return static(value)
+
