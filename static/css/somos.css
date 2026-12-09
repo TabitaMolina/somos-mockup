@@ -253,16 +253,20 @@ a { color: var(--somos-morado); }
 
 /* Buscador táctil estilo comando */
 .search-command {
-  background: var(--bg);
+  background: #FFFFFF;
   border: 1.5px solid var(--border-strong);
   border-radius: 1rem;
-  padding: 0.42rem;
+  padding: 0.45rem 0.55rem;
+  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
   transition: all 0.16s ease;
+}
+.search-command input::placeholder {
+  color: #6B7280;
 }
 .search-command:focus-within {
   background: #FFFFFF;
   border-color: var(--somos-morado);
-  box-shadow: 0 0 0 4px rgba(108, 44, 88, 0.08);
+  box-shadow: 0 0 0 4px rgba(108, 44, 88, 0.10);
 }
 
 /* Barra horizontal de chips de especialidad (sin sidebar) */
