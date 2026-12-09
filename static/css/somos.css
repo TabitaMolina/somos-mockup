@@ -253,12 +253,49 @@ a { color: var(--somos-morado); }
 
 /* Buscador táctil estilo comando */
 .search-command {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   background: #FFFFFF;
   border: 1.5px solid var(--border-strong);
   border-radius: 1rem;
   padding: 0.45rem 0.55rem;
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
   transition: all 0.16s ease;
+}
+.search-command-input {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 0.5rem;
+}
+.search-command-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+}
+.search-command-actions .form-select {
+  width: auto;
+  max-width: 155px;
+}
+@media (max-width: 640px) {
+  .search-command {
+    flex-wrap: wrap;
+  }
+  .search-command-input {
+    flex: 1 1 100%;
+  }
+  .search-command-actions {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+  .search-command-actions .form-select {
+    flex: 1 1 auto;
+    max-width: none;
+  }
 }
 .search-command input::placeholder {
   color: #6B7280;
