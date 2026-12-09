@@ -1,0 +1,16 @@
+[project]
+name = "somos-multiespacio-curico"
+version = "1.0.0"
+description = "Marketplace B2B Administrado de Bienestar Integral y Corporativo - Somos Multiespacio Curico"
+requires-python = ">=3.11"
+dependencies = [
+    "Django>=4.2,<5.2",
+    "whitenoise>=6.6,<7.0",
+    "dj-database-url>=2.1,<3.0",
+    "psycopg2-binary>=2.9,<3.0",
+    "python-dotenv>=1.0,<2.0",
+    "gunicorn>=21.2,<23.0",
+]
+
+[tool.vercel]
+entrypoint = "somos_core.wsgi:application"

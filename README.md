@@ -4,36 +4,31 @@ Marketplace B2B Administrado (Multivendor) de bienestar integral e inclusivo des
 
 ## 1. Las 3 Cuentas y Privilegios (RBAC)
 
-Al ejecutar `python manage.py seed_somos` se crean las 3 cuentas base:
+El comando `seed_somos` (ejecutado automáticamente en el primer arranque en Vercel) crea las 3 cuentas base:
 
 | Rol | Correo | Contraseña | Privilegios |
 | :--- | :--- | :--- | :--- |
-| **Cliente (Buyer)** | `cliente@empresa.cl` | `Somos2026!` | Explorar, carrito multi-servicio, pagar con RUT/Factura/Fondos Públicos/Boleta, seguir Escrow, reclamar y calificar servicios liquidados. |
+| **Cliente (Buyer)** | `cliente@empresa.cl` | `Somos2026!` | Explorar especialistas, tienda de productos, bolsa unificada, pago con RUT/Factura/Fondos Públicos/Boleta, seguimiento de pago protegido, reclamos y calificación 1–5★. |
 | **Profesional (Vendor)** | `andrea@somos.cl` | `Somos2026!` | Gestionar catálogo, horarios, ver ingresos netos (descontado Take Rate) y marcar reservas como **Finalizado**. |
-| **Administrador (Somos)** | `admin@somos.cl` | `AdminSomos2026!` | Control Maestro (`/panel-admin/`) + Django Admin (`/django-admin/`): comisiones globales, validar credenciales, alertas de reputación/suspensión y reembolsos de Escrow. |
+| **Administrador (Somos)** | `admin@somos.cl` | `AdminSomos2026!` | Control Maestro (`/panel-admin/`) + Django Admin (`/django-admin/`): comisiones, dirección/mapa, validar credenciales, alertas de reputación/suspensión, reembolsos y gestión de tienda. |
 
-## 2. Ejecución local
+## 2. Despliegue en Vercel (Recomendado — Rápido y sin espera de arranque en frío)
+
+El proyecto está configurado de forma nativa para **Vercel Python Runtime (Fluid Compute)** con `vercel.json`, `pyproject.toml`, `STATIC_ROOT` automático en Vercel CDN y bootstrap automático de base de datos en `somos_core/wsgi.py`.
+
+1. Entra a https://vercel.com/new e inicia sesión con **GitHub**.
+2. Importa el repositorio **`TabitaMolina/somos-mockup`** (rama `main`).
+3. *(Opcional recomendado)* Agrega la variable de entorno `SECRET_KEY` con una clave segura.
+4. Haz clic en **Deploy**: en ~1 minuto tendrás tu sitio vivo en `https://somos-mockup.vercel.app` (o el nombre que elijas), con todas las imágenes servidas desde el CDN global de Vercel.
+5. **Para base de datos persistente gratuita (recomendado):** dentro de tu proyecto en Vercel ve a **Storage → Create Database → Neon (Serverless Postgres)** y conéctala al proyecto. Vercel inyectará `DATABASE_URL` / `POSTGRES_URL` automáticamente y en el siguiente despliegue tus usuarios, reservas y compras quedarán guardados de forma permanente.
+6. **Para tu dominio propio (`.cl`):** en Vercel ve a **Settings → Domains**, agrega `somosmultiespacio.cl` y configura los registros DNS en NIC Chile / Cloudflare.
+
+## 3. Ejecución local
 
 ```bash
-python manage.py makemigrations marketplace
 python manage.py migrate
 python manage.py seed_somos
 python manage.py runserver
 ```
 
 Abrir en el navegador: `http://127.0.0.1:8000/`
-
-## 3. Despliegue a producción con dominio propio (`.cl` / `.com`)
-
-El proyecto incluye `requirements.txt`, `Procfile`, `Dockerfile`, `render.yaml`, `runtime.txt` y `.env.example`:
-
-### Opción A: Render o Railway (recomendado, HTTPS automático)
-1. Sube esta carpeta a un repositorio en GitHub.
-2. En **Render** (usando `render.yaml`) o **Railway** (detecta `Dockerfile` / `Procfile`), conecta el repositorio y adjunta una base de datos **PostgreSQL**.
-3. Configura las variables de entorno según `.env.example`:
-   - `SECRET_KEY`: clave segura generada aleatoriamente.
-   - `DEBUG=False`
-   - `ALLOWED_HOSTS=tudominio.cl,www.tudominio.cl`
-   - `CSRF_TRUSTED_ORIGINS=https://tudominio.cl,https://www.tudominio.cl`
-   - `DATABASE_URL`: cadena de conexión PostgreSQL.
-4. En el panel de tu proveedor de hosting, agrega tu **Custom Domain** (`tudominio.cl` y `www.tudominio.cl`) y apunta los registros DNS (`A` / `CNAME`) en **NIC Chile** (o tu registrador). El certificado SSL (HTTPS) se emite automáticamente.

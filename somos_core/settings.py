@@ -1,12 +1,15 @@
 """
 Configuración de producción y desarrollo para Somos Multiespacio Curicó.
-Compatible con despliegue en dominio propio (Render, Railway, VPS + Gunicorn + PostgreSQL).
+Optimizada para Vercel (Fluid Compute + CDN estático + Neon Postgres / fallback /tmp)
+y compatible con desarrollo local, Render, Railway y VPS.
 """
 import os
+import tempfile
 from pathlib import Path
 import django
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+IS_VERCEL = bool(os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV'))
 
 # Carga opcional de archivo .env si python-dotenv está instalado
 try:
@@ -20,21 +23,40 @@ SECRET_KEY = os.environ.get(
     'django-insecure-somos-curico-dev-key-cambiar-en-produccion-2026'
 )
 
-DEBUG = os.environ.get('DEBUG', 'True').lower() in ('1', 'true', 'yes')
+default_debug = 'False' if IS_VERCEL else 'True'
+DEBUG = os.environ.get('DEBUG', default_debug).lower() in ('1', 'true', 'yes')
 
-raw_hosts = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1,.onrender.com,.up.railway.app')
+raw_hosts = os.environ.get(
+    'ALLOWED_HOSTS',
+    'localhost,127.0.0.1,.vercel.app,.onrender.com,.up.railway.app'
+)
 ALLOWED_HOSTS = [h.strip() for h in raw_hosts.split(',') if h.strip()]
 
-for auto_host in (os.environ.get('RENDER_EXTERNAL_HOSTNAME', ''), os.environ.get('RAILWAY_PUBLIC_DOMAIN', '')):
-    if auto_host and auto_host not in ALLOWED_HOSTS:
-        ALLOWED_HOSTS.append(auto_host)
+for auto_host in (
+    os.environ.get('VERCEL_URL', ''),
+    os.environ.get('VERCEL_PROJECT_PRODUCTION_URL', ''),
+    os.environ.get('RENDER_EXTERNAL_HOSTNAME', ''),
+    os.environ.get('RAILWAY_PUBLIC_DOMAIN', ''),
+):
+    clean_host = auto_host.replace('https://', '').replace('http://', '').strip('/')
+    if clean_host and clean_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(clean_host)
 
-raw_origins = os.environ.get('CSRF_TRUSTED_ORIGINS', 'https://*.onrender.com,https://*.up.railway.app')
+raw_origins = os.environ.get(
+    'CSRF_TRUSTED_ORIGINS',
+    'https://*.vercel.app,https://*.onrender.com,https://*.up.railway.app'
+)
 if django.VERSION >= (4, 0):
     CSRF_TRUSTED_ORIGINS = [o.strip() for o in raw_origins.split(',') if o.strip()]
-    for auto_host in (os.environ.get('RENDER_EXTERNAL_HOSTNAME', ''), os.environ.get('RAILWAY_PUBLIC_DOMAIN', '')):
-        origin = f'https://{auto_host}'
-        if auto_host and origin not in CSRF_TRUSTED_ORIGINS:
+    for auto_host in (
+        os.environ.get('VERCEL_URL', ''),
+        os.environ.get('VERCEL_PROJECT_PRODUCTION_URL', ''),
+        os.environ.get('RENDER_EXTERNAL_HOSTNAME', ''),
+        os.environ.get('RAILWAY_PUBLIC_DOMAIN', ''),
+    ):
+        clean_host = auto_host.replace('https://', '').replace('http://', '').strip('/')
+        origin = f'https://{clean_host}' if clean_host else ''
+        if origin and origin not in CSRF_TRUSTED_ORIGINS:
             CSRF_TRUSTED_ORIGINS.append(origin)
 else:
     CSRF_TRUSTED_ORIGINS = [
@@ -63,11 +85,12 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-# WhiteNoise opcional para servir archivos estáticos en producción sin Nginx extra
+# WhiteNoise para estáticos (en Vercel CDN sirve STATIC_ROOT directamente con StaticFilesStorage)
 try:
     import whitenoise  # noqa: F401
     MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
-    STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
+    if not IS_VERCEL:
+        STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
 except ImportError:
     pass
 
@@ -90,31 +113,41 @@ TEMPLATES = [
     },
 ]
 
+# WSGI como entrypoint único (evita que Vercel priorice ASGI para vistas ORM síncronas)
 WSGI_APPLICATION = 'somos_core.wsgi.application'
-ASGI_APPLICATION = 'somos_core.asgi.application'
 
-# Base de datos: PostgreSQL vía DATABASE_URL en producción, SQLite en desarrollo local
-DATABASE_URL = os.environ.get('DATABASE_URL', '')
+# Base de datos: Neon/Postgres (DATABASE_URL o POSTGRES_URL en Vercel Marketplace),
+# /tmp SQLite si corre en Vercel sin DB externa aún, o db.sqlite3 en local.
+DATABASE_URL = os.environ.get('DATABASE_URL') or os.environ.get('POSTGRES_URL') or ''
 if DATABASE_URL:
     try:
         import dj_database_url
         DATABASES = {
-            'default': dj_database_url.parse(DATABASE_URL, conn_max_age=600)
+            'default': dj_database_url.parse(
+                DATABASE_URL,
+                conn_max_age=0 if IS_VERCEL else 600,
+                ssl_require=IS_VERCEL or not DEBUG,
+            )
         }
     except ImportError:
         DATABASES = {
             'default': {
                 'ENGINE': 'django.db.backends.sqlite3',
-                'NAME': BASE_DIR / 'db.sqlite3',
+                'NAME': Path(tempfile.gettempdir()) / 'somos_db.sqlite3' if IS_VERCEL else BASE_DIR / 'db.sqlite3',
             }
         }
 else:
+    sqlite_path = Path(tempfile.gettempdir()) / 'somos_db.sqlite3' if IS_VERCEL else BASE_DIR / 'db.sqlite3'
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
+            'NAME': sqlite_path,
         }
     }
+
+# En Vercel sin Postgres externo, las cookies firmadas mantienen sesión y carrito entre instancias serverless
+if IS_VERCEL and not DATABASE_URL:
+    SESSION_ENGINE = 'django.contrib.sessions.backends.signed_cookies'
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 6}},
@@ -131,7 +164,7 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = Path(tempfile.gettempdir()) / 'somos_media' if IS_VERCEL else BASE_DIR / 'media'
 
 LOGIN_URL = '/ingresar/'
 LOGIN_REDIRECT_URL = '/'
@@ -142,7 +175,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Endurecimiento automático de seguridad cuando DEBUG=False (dominio HTTPS en producción)
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-    SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'True').lower() in ('1', 'true', 'yes')
+    SECURE_SSL_REDIRECT = (
+        False
+        if IS_VERCEL
+        else os.environ.get('SECURE_SSL_REDIRECT', 'True').lower() in ('1', 'true', 'yes')
+    )
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 31536000
